@@ -989,6 +989,48 @@ export function DashboardIndividualClient(props: DashboardIndividualClientProps)
           ) : null}
 
           <div style={CARD}>
+            <div style={{ ...LABEL, marginBottom: 10 }}>AÇÕES DE DESENVOLVIMENTO</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {podeVerAcoesLiderDireto ? (
+                <button
+                  type="button"
+                  onClick={() => setDialogosOpen(true)}
+                  style={{
+                    width: '100%',
+                    padding: '10px 16px',
+                    borderRadius: 8,
+                    border: `1px solid ${COLORS.border.default}`,
+                    background: COLORS.background.card,
+                    color: COLORS.text.secondary,
+                    fontWeight: 600,
+                    fontSize: 13,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Diálogos de desenvolvimento
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => setPerfilOpen(true)}
+                style={{
+                  width: '100%',
+                  padding: '10px 16px',
+                  borderRadius: 8,
+                  border: 'none',
+                  background: COLORS.accent.teal,
+                  color: '#FFFFFF',
+                  fontWeight: 600,
+                  fontSize: 13,
+                  cursor: 'pointer',
+                }}
+              >
+                Perfil individual
+              </button>
+            </div>
+          </div>
+
+          <div style={CARD}>
             <div
               style={{
                 display: 'flex',
@@ -1076,48 +1118,6 @@ export function DashboardIndividualClient(props: DashboardIndividualClientProps)
                 ) : null}
               </div>
             )}
-          </div>
-
-          <div style={CARD}>
-            <div style={{ ...LABEL, marginBottom: 10 }}>ACOES</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {podeVerAcoesLiderDireto ? (
-                <button
-                  type="button"
-                  onClick={() => setDialogosOpen(true)}
-                  style={{
-                    width: '100%',
-                    padding: '10px 16px',
-                    borderRadius: 8,
-                    border: `1px solid ${COLORS.border.default}`,
-                    background: COLORS.background.card,
-                    color: COLORS.text.secondary,
-                    fontWeight: 600,
-                    fontSize: 13,
-                    cursor: 'pointer',
-                  }}
-                >
-                  Diálogos de desenvolvimento
-                </button>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => setPerfilOpen(true)}
-                style={{
-                  width: '100%',
-                  padding: '10px 16px',
-                  borderRadius: 8,
-                  border: 'none',
-                  background: COLORS.accent.teal,
-                  color: '#FFFFFF',
-                  fontWeight: 600,
-                  fontSize: 13,
-                  cursor: 'pointer',
-                }}
-              >
-                Perfil individual
-              </button>
-            </div>
           </div>
         </div>
       </div>
