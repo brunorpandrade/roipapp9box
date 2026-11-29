@@ -763,13 +763,19 @@ describe('ME-057c — historico consolidado da empresa (MySQL real, §14.21)', (
     });
 
     it('paginacao pageSize=1 corta corretamente', async () => {
+      // L113 (29/11/2026): datas relativas a NOW substituem as fixas
+      // 2026-08-20..24, que a partir de ~18/11/2026 cairam fora do range
+      // canonico -90d do CANONICAL_HISTORICO_DEFAULT_FILTERS e zeravam
+      // totalCount. Mesmo padrao canonico ja aplicado em "ordenacao desc"
+      // (ME-1.17.a) logo acima neste arquivo.
+      const dayMs = 86400000;
       for (let i = 0; i < 5; i++) {
         await seedDesbloqueio(
           companyIdA,
           '2026-06',
           'rh',
           `Debug ${i}`,
-          new Date(`2026-08-${20 + i}T10:00:00.000Z`),
+          new Date(NOW.getTime() - (10 - i) * dayMs),
         );
       }
       const r = await loadCompanyHistoryPage(

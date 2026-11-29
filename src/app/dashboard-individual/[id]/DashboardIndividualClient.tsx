@@ -551,6 +551,7 @@ export function DashboardIndividualClient(props: DashboardIndividualClientProps)
   const [carregandoNav, setCarregandoNav] = useState<boolean>(false);
   const [gerando, setGerando] = useState<boolean>(false);
   const [erroDiag, setErroDiag] = useState<string | null>(null);
+  const [diagRecolhido, setDiagRecolhido] = useState<boolean>(false);
   const [legendaOpen, setLegendaOpen] = useState<boolean>(false);
   const [eixoYOpen, setEixoYOpen] = useState<boolean>(false);
   const [detalhesOpen, setDetalhesOpen] = useState<boolean>(false);
@@ -988,59 +989,93 @@ export function DashboardIndividualClient(props: DashboardIndividualClientProps)
           ) : null}
 
           <div style={CARD}>
-            <div style={{ ...LABEL, marginBottom: 8 }}>DIAGNÓSTICO — IA</div>
-            {gerando ? (
-              <p style={{ fontSize: 13, color: COLORS.text.tertiary }}>Gerando diagnóstico…</p>
-            ) : view.diagnostico.texto !== null ? (
-              <div
-                style={{
-                  fontSize: 13,
-                  lineHeight: 1.7,
-                  color: COLORS.text.secondary,
-                  background: COLORS.background.elevated,
-                  borderRadius: 8,
-                  padding: 12,
-                }}
-              >
-                {view.diagnostico.texto}
-              </div>
-            ) : (
-              <p style={{ fontSize: 13, color: COLORS.text.tertiary }}>
-                Diagnóstico não gerado para este trimestre.
-              </p>
-            )}
-            {view.diagnostico.geradoEm !== null && !gerando ? (
-              <p style={{ fontSize: 11, color: COLORS.text.quaternary, marginTop: 6 }}>
-                Gerado em {new Date(view.diagnostico.geradoEm).toLocaleString('pt-BR')}
-              </p>
-            ) : null}
-            {erroDiag !== null ? (
-              <p style={{ fontSize: 12, color: COLORS.badge.dangerText, marginTop: 8 }}>
-                {erroDiag}
-              </p>
-            ) : null}
-            {podeGerar ? (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginBottom: diagRecolhido ? 0 : 8,
+              }}
+            >
+              <div style={LABEL}>DIAGNÓSTICO — IA</div>
               <button
                 type="button"
-                onClick={() => void gerar()}
-                disabled={gerando}
+                onClick={() => setDiagRecolhido((anterior) => !anterior)}
+                aria-expanded={!diagRecolhido}
+                aria-controls="diagnostico-ia-corpo"
                 style={{
-                  marginTop: 12,
-                  padding: '8px 16px',
-                  borderRadius: 8,
-                  border:
-                    view.diagnostico.texto === null ? 'none' : `1px solid ${COLORS.border.default}`,
-                  background:
-                    view.diagnostico.texto === null ? COLORS.primary.navy : COLORS.background.card,
-                  color: view.diagnostico.texto === null ? '#FFFFFF' : COLORS.text.secondary,
+                  border: 'none',
+                  background: 'transparent',
+                  color: COLORS.text.tertiary,
                   fontWeight: 600,
-                  fontSize: 13,
-                  cursor: gerando ? 'not-allowed' : 'pointer',
+                  fontSize: 12,
+                  cursor: 'pointer',
+                  padding: '2px 6px',
                 }}
               >
-                {rotuloBotao}
+                {diagRecolhido ? 'Mostrar' : 'Recolher'}
               </button>
-            ) : null}
+            </div>
+            {diagRecolhido ? null : (
+              <div id="diagnostico-ia-corpo">
+                {gerando ? (
+                  <p style={{ fontSize: 13, color: COLORS.text.tertiary }}>Gerando diagnóstico…</p>
+                ) : view.diagnostico.texto !== null ? (
+                  <div
+                    style={{
+                      fontSize: 13,
+                      lineHeight: 1.7,
+                      color: COLORS.text.secondary,
+                      background: COLORS.background.elevated,
+                      borderRadius: 8,
+                      padding: 12,
+                    }}
+                  >
+                    {view.diagnostico.texto}
+                  </div>
+                ) : (
+                  <p style={{ fontSize: 13, color: COLORS.text.tertiary }}>
+                    Diagnóstico não gerado para este trimestre.
+                  </p>
+                )}
+                {view.diagnostico.geradoEm !== null && !gerando ? (
+                  <p style={{ fontSize: 11, color: COLORS.text.quaternary, marginTop: 6 }}>
+                    Gerado em {new Date(view.diagnostico.geradoEm).toLocaleString('pt-BR')}
+                  </p>
+                ) : null}
+                {erroDiag !== null ? (
+                  <p style={{ fontSize: 12, color: COLORS.badge.dangerText, marginTop: 8 }}>
+                    {erroDiag}
+                  </p>
+                ) : null}
+                {podeGerar ? (
+                  <button
+                    type="button"
+                    onClick={() => void gerar()}
+                    disabled={gerando}
+                    style={{
+                      marginTop: 12,
+                      padding: '8px 16px',
+                      borderRadius: 8,
+                      border:
+                        view.diagnostico.texto === null
+                          ? 'none'
+                          : `1px solid ${COLORS.border.default}`,
+                      background:
+                        view.diagnostico.texto === null
+                          ? COLORS.primary.navy
+                          : COLORS.background.card,
+                      color: view.diagnostico.texto === null ? '#FFFFFF' : COLORS.text.secondary,
+                      fontWeight: 600,
+                      fontSize: 13,
+                      cursor: gerando ? 'not-allowed' : 'pointer',
+                    }}
+                  >
+                    {rotuloBotao}
+                  </button>
+                ) : null}
+              </div>
+            )}
           </div>
 
           <div style={CARD}>
