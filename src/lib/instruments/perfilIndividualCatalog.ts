@@ -170,7 +170,7 @@ export const PERFIL_INDIVIDUAL_CATALOG: readonly PerfilIndividualItem[] = Object
     dimensao: 'assinatura',
     tipo: 'likert',
     enunciado:
-      'Quando estou em uma atividade que exige que eu conecte ideias de áreas ou domínios' +
+      'Quando estou em uma atividade que exige que eu conecte ideias de áreas ou assuntos' +
       ' diferentes, sinto que estou operando no meu melhor.',
   },
   {
@@ -263,10 +263,10 @@ export const PERFIL_INDIVIDUAL_CATALOG: readonly PerfilIndividualItem[] = Object
     dimensao: 'assinatura',
     tipo: 'ef',
     enunciado:
-      'Das duas descrições abaixo, qual representa melhor como você gera valor de forma' +
+      'Das duas descrições abaixo, qual representa melhor como você contribui de forma' +
       ' natural?',
     opcoes: [
-      'Identifico o que está errado ou pode melhorar — questiono premissas, encontro' +
+      'Identifico o que está errado ou pode melhorar — questiono suposições, encontro' +
         ' inconsistências e elevo o padrão de qualquer análise em que estou envolvido.',
       'Crio conexões com as pessoas ao meu redor — construo relações de confiança, percebo o' +
         ' que o outro precisa e ajo para apoiar de forma genuína.',
@@ -507,7 +507,7 @@ export const PERFIL_INDIVIDUAL_CATALOG: readonly PerfilIndividualItem[] = Object
     dimensao: 'postura',
     tipo: 'likert',
     enunciado:
-      'Em interações de trabalho, invisto energia em criar conexão e rapport antes de entrar' +
+      'Em interações de trabalho, invisto energia em criar conexão e confiança antes de entrar' +
       ' no conteúdo da agenda.',
   },
   // -------- Bloco UX 5 (itens 33..40)
@@ -891,7 +891,7 @@ export const PERFIL_INDIVIDUAL_CATALOG: readonly PerfilIndividualItem[] = Object
     dimensao: 'postura',
     tipo: 'cenario',
     enunciado:
-      'Você precisa mobilizar pessoas que não se reportam a você para um projeto' +
+      'Você precisa mobilizar pessoas que não são da sua equipe para um projeto' +
       ' prioritário. Qual é sua abordagem?',
     opcoes: [
       'Apresento o objetivo com clareza e mostro por que é importante — confio que o' +
@@ -899,7 +899,7 @@ export const PERFIL_INDIVIDUAL_CATALOG: readonly PerfilIndividualItem[] = Object
       'Invisto em criar relacionamento e alinhamento antes de pedir comprometimento.',
       'Mostro o que cada pessoa ganha individualmente ao participar — conecto o projeto aos' +
         ' interesses de cada um.',
-      'Busco o patrocínio de alguém com autoridade formal para dar peso à iniciativa.',
+      'Busco o apoio de alguém com autoridade formal para dar peso à iniciativa.',
     ],
   },
   {
@@ -924,7 +924,7 @@ export const PERFIL_INDIVIDUAL_CATALOG: readonly PerfilIndividualItem[] = Object
     opcoes: [
       'Enfrento o desconforto de frente — digo o que precisa ser dito, mesmo quando é' +
         ' impopular ou arriscado.',
-      'Procuro a forma mais inteligente de navegar a situação — preservando relações e' +
+      'Procuro a forma mais inteligente de lidar com a situação — preservando relações e' +
         ' minimizando danos desnecessários.',
     ],
   },
@@ -1014,7 +1014,7 @@ export const PERFIL_INDIVIDUAL_CATALOG: readonly PerfilIndividualItem[] = Object
     dimensao: 'postura',
     tipo: 'cenario',
     enunciado:
-      'Seu projeto está atrasado e o cliente ou área solicitante está pressionando por' +
+      'Seu projeto está atrasado e o cliente ou área que pediu está pressionando por' +
       ' resultado imediato. O que você faz?',
     opcoes: [
       'Foco exclusivamente na entrega — deixo outras demandas para depois e concentro' +
