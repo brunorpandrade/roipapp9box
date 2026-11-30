@@ -70,7 +70,7 @@ export const BANNER_COLORS_BY_SEVERITY: Readonly<
   success: {
     bg: COLORS.badge.successBg, // #DCFCE7 §2.9
     text: COLORS.badge.successText, // #15803D §2.9
-    border: COLORS.semantic.success, // #16A34A §2.9
+    border: COLORS.semantic.success, // §2.9
   },
   warning: {
     bg: COLORS.badge.warningBg, // #FEF3C7 §2.9
@@ -80,7 +80,7 @@ export const BANNER_COLORS_BY_SEVERITY: Readonly<
   danger: {
     bg: COLORS.badge.dangerBg, // #FEE2E2 §2.9
     text: COLORS.badge.dangerText, // #991B1B §2.9
-    border: COLORS.semantic.danger, // #DC2626 §2.9
+    border: COLORS.semantic.danger, // §2.9
   },
 };
 

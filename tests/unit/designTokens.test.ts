@@ -191,6 +191,26 @@ describe('COLORS — paleta canonica DOC 05 §2.1', () => {
   });
 });
 
+describe('COLORS — semaforo canonico §2.9 (ME-1.25 — token unico de estado)', () => {
+  it('verde/amarelo/vermelho canonicos (#16A34A / #F2A900 / #DC2626)', () => {
+    expect(COLORS.semaforo.verde).toBe('#16A34A');
+    expect(COLORS.semaforo.amarelo).toBe('#F2A900');
+    expect(COLORS.semaforo.vermelho).toBe('#DC2626');
+  });
+
+  it('deriva do mesmo ponto unico que semantic (sem literal paralelo)', () => {
+    expect(COLORS.semaforo.verde).toBe(COLORS.semantic.success);
+    expect(COLORS.semaforo.amarelo).toBe(COLORS.semantic.warning);
+    expect(COLORS.semaforo.vermelho).toBe(COLORS.semantic.danger);
+  });
+
+  it('escalas de score usam as mesmas tres cores do semaforo', () => {
+    expect(COLORS.scoreScale.climateHigh).toBe(COLORS.semaforo.verde);
+    expect(COLORS.scoreScale.climateMid).toBe(COLORS.semaforo.amarelo);
+    expect(COLORS.scoreScale.climateLow).toBe(COLORS.semaforo.vermelho);
+  });
+});
+
 describe('COLORS — escalas canonicas §2.4 Clima e §2.5 Radar NR-1', () => {
   it('escala Clima §2.4: vermelho/amarelo/verde canonicos', () => {
     expect(COLORS.scoreScale.climateLow).toBe('#DC2626');

@@ -242,16 +242,16 @@ export function classForScore(score: number): 'verde' | 'amarelo' | 'vermelho' {
 
 /** Hex de cor para cada faixa. */
 export const SCORE_COLORS = {
-  verde: '#16A34A',
+  verde: COLORS.semaforo.verde,
   amarelo: COLORS.semantic.warning,
-  vermelho: '#DC2626',
+  vermelho: COLORS.semaforo.vermelho,
 } as const;
 
 /** Hex de cor de fundo para cada faixa (dots). */
 export const SCORE_BG_COLORS = {
-  verde: '#16A34A',
+  verde: COLORS.semaforo.verde,
   amarelo: COLORS.semantic.warning,
-  vermelho: '#DC2626',
+  vermelho: COLORS.semaforo.vermelho,
 } as const;
 
 /**

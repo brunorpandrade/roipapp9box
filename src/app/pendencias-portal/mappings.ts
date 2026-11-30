@@ -112,7 +112,7 @@ export const CARD_COLOR_PENDENCIAS: Readonly<{
   readonly zero: string;
   readonly positive: string;
 }> = Object.freeze({
-  zero: '#16A34A',
+  zero: COLORS.semaforo.verde,
   positive: COLORS.semantic.warning,
 });
 
@@ -126,7 +126,7 @@ export const DIAS_ATRASO_COLOR: Readonly<{
   readonly warn: string;
   readonly neutral: string;
 }> = Object.freeze({
-  danger: '#DC2626',
+  danger: COLORS.semaforo.vermelho,
   warn: COLORS.semantic.warning,
   neutral: '#6B7280',
 });
@@ -141,7 +141,7 @@ export const CARD_RESUMO_COLOR: Readonly<{
   readonly pendentes: string;
   readonly colaboradores: string;
 }> = Object.freeze({
-  atrasadas: '#DC2626',
+  atrasadas: COLORS.semaforo.vermelho,
   pendentes: '#1E40AF',
   colaboradores: '#6B7280',
 });

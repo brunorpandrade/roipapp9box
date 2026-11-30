@@ -1121,7 +1121,7 @@ export function MeusLideradosClient(props: MeusLideradosClientProps): JSX.Elemen
             borderRadius: 8,
             fontSize: 14,
             color: '#FFFFFF',
-            background: '#DC2626',
+            background: COLORS.semantic.danger,
             boxShadow: '0 8px 24px rgba(0, 0, 0, 0.15)',
             zIndex: 500,
             maxWidth: 360,

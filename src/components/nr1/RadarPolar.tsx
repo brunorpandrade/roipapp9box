@@ -20,6 +20,8 @@
 
 import { type ReactElement } from 'react';
 
+import { COLORS } from '../../lib/design-tokens/colors';
+
 // -----------------------------------------------------------------------
 // Tipos
 // -----------------------------------------------------------------------
@@ -50,9 +52,9 @@ export interface RadarPolarProps {
 
 /** Cor do semáforo por faixa de score (idêntica ao PDF). */
 const FAIXA_CORES = {
-  verde: '#16A34A',
-  amarelo: '#F2A900',
-  vermelho: '#DC2626',
+  verde: COLORS.semaforo.verde,
+  amarelo: COLORS.semaforo.amarelo,
+  vermelho: COLORS.semaforo.vermelho,
 } as const;
 
 /** Cinza-escuro neutro da linha/preenchimento do escopo principal. */

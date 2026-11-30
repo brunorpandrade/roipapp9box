@@ -79,7 +79,7 @@ export const MODAL_SOLICITAR_DESBLOQUEIO_HELPER_JUSTIFICATIVA =
   'Mínimo 100, máximo 500 caracteres.' as const;
 
 export const MODAL_SOLICITAR_DESBLOQUEIO_CONTADOR_COLOR_NORMAL = '#6B7280' as const;
-export const MODAL_SOLICITAR_DESBLOQUEIO_CONTADOR_COLOR_OVER = '#DC2626' as const;
+export const MODAL_SOLICITAR_DESBLOQUEIO_CONTADOR_COLOR_OVER = COLORS.semantic.danger;
 
 export const MODAL_SOLICITAR_DESBLOQUEIO_JUSTIFICATIVA_MIN = 100 as const;
 export const MODAL_SOLICITAR_DESBLOQUEIO_JUSTIFICATIVA_MAX = 500 as const;
@@ -254,13 +254,13 @@ const BTN_SECONDARY_STYLE: CSSProperties = {
 
 const BTN_DANGER_STYLE: CSSProperties = {
   ...BTN_PRIMARY_STYLE,
-  background: '#DC2626',
+  background: COLORS.semantic.danger,
 };
 
 const ERROR_STYLE: CSSProperties = {
   padding: '10px 12px',
   background: '#FEE2E2',
-  border: '1px solid #DC2626',
+  border: `1px solid ${COLORS.semantic.danger}`,
   borderRadius: 8,
   fontSize: 12,
   color: '#991B1B',

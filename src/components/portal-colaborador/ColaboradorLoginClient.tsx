@@ -40,13 +40,15 @@
 import { useEffect, useRef, useState, type ChangeEvent, type JSX } from 'react';
 import { useRouter } from 'next/navigation';
 
+import { COLORS } from '../../lib/design-tokens/colors';
+
 const NAVY = '#1F3A5F';
 const BORDER = '#D1D5DB';
 const TEXT_1 = '#111827';
 const TEXT_2 = '#374151';
 const TEXT_3 = '#6B7280';
 const TEXT_4 = '#9CA3AF';
-const DANGER = '#DC2626';
+const DANGER = COLORS.semantic.danger;
 const DANGER_BG = '#FEE2E2';
 const DANGER_TX = '#991B1B';
 const WARNING_BG = '#FEF3C7';

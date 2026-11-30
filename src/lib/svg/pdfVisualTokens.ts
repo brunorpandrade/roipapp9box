@@ -1,3 +1,4 @@
+import { COLORS } from '../design-tokens/colors';
 import type { NineBoxQuadrante } from '../../server/services/nineBoxCalculationEngine';
 
 // ROIP APP 9BOX — tokens visuais canonicos compartilhados dos PDFs (ME-1.3c).
@@ -84,9 +85,9 @@ export function classificarNr1Faixa(score: number): Nr1Faixa {
  * de cada fator e tabelas de departamento vs empresa.
  */
 export const RADAR_NR1_CORES: Readonly<Record<Nr1Faixa, string>> = {
-  verde: '#16A34A',
-  amarelo: '#F2A900',
-  vermelho: '#DC2626',
+  verde: COLORS.semaforo.verde,
+  amarelo: COLORS.semaforo.amarelo,
+  vermelho: COLORS.semaforo.vermelho,
 };
 
 /**

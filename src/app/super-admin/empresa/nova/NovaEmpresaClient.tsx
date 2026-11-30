@@ -396,7 +396,7 @@ export function NovaEmpresaClient(): JSX.Element {
             fontSize: 14,
             fontWeight: 500,
             color: '#FFFFFF',
-            background: toast.kind === 'success' ? '#16A34A' : '#DC2626',
+            background: toast.kind === 'success' ? COLORS.semantic.success : COLORS.semantic.danger,
             boxShadow: '0 8px 24px rgba(0, 0, 0, 0.15)',
             zIndex: 500,
             maxWidth: 360,

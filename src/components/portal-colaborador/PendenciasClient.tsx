@@ -36,6 +36,8 @@ import { useCallback, useEffect, useState, type JSX } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
+import { COLORS } from '../../lib/design-tokens/colors';
+
 import type {
   PortalColaboradorPendencias,
   PortalPendenciaCard,
@@ -48,7 +50,7 @@ const BORDER = '#E5E7EB';
 const TEXT_1 = '#111827';
 const TEXT_3 = '#6B7280';
 const TEXT_4 = '#9CA3AF';
-const DANGER = '#DC2626';
+const DANGER = COLORS.semantic.danger;
 const DANGER_BG = '#FEE2E2';
 const DANGER_TX = '#991B1B';
 const WARNING_BG = '#FEF3C7';

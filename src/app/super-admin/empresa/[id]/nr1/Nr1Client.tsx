@@ -568,7 +568,12 @@ export function Nr1Client({
                     fontWeight: 700,
                     minWidth: 38,
                     textAlign: 'right',
-                    color: diff > 0 ? '#16A34A' : diff < 0 ? '#DC2626' : '#6B7280',
+                    color:
+                      diff > 0
+                        ? COLORS.semaforo.verde
+                        : diff < 0
+                          ? COLORS.semaforo.vermelho
+                          : COLORS.text.tertiary,
                   }}
                 >
                   {diff > 0 ? `▲ +${diff}` : diff < 0 ? `▼ ${diff}` : '▬ 0'}
@@ -855,7 +860,7 @@ export function Nr1Client({
                 marginBottom: 6,
               }}
             >
-              Justificativa da alteração <span style={{ color: '#DC2626' }}>*</span>
+              Justificativa da alteração <span style={{ color: COLORS.semantic.danger }}>*</span>
             </label>
             <textarea
               value={editJustificativa}
@@ -989,9 +994,9 @@ export function Nr1Client({
                     background: '#F9FAFB',
                     border: '1px solid #E5E7EB',
                     borderLeft: isCritical
-                      ? '3px solid #DC2626'
+                      ? `3px solid ${COLORS.semaforo.vermelho}`
                       : isPositive
-                        ? '3px solid #16A34A'
+                        ? `3px solid ${COLORS.semaforo.verde}`
                         : '1px solid #E5E7EB',
                     borderRadius: 8,
                     padding: '12px 14px',
@@ -1487,8 +1492,8 @@ export function Nr1Client({
                 value={String(empresaEscopo?.fatores.filter((f) => f.score < 50).length ?? 0)}
                 valueColor={
                   (empresaEscopo?.fatores.filter((f) => f.score < 50).length ?? 0) > 0
-                    ? '#DC2626'
-                    : '#6B7280'
+                    ? COLORS.semaforo.vermelho
+                    : COLORS.text.tertiary
                 }
               />
             </div>
@@ -1678,7 +1683,7 @@ export function Nr1Client({
                       width: 32,
                       height: 32,
                       borderRadius: '50%',
-                      background: '#DC2626',
+                      background: COLORS.semaforo.vermelho,
                       color: '#fff',
                       display: 'flex',
                       alignItems: 'center',
@@ -1836,7 +1841,7 @@ export function Nr1Client({
                       height: 32,
                       borderRadius: '50%',
                       background: isCritical ? '#FEE2E2' : '#FEF3C7',
-                      color: isCritical ? '#DC2626' : '#B45309',
+                      color: isCritical ? COLORS.semaforo.vermelho : '#B45309',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',

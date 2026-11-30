@@ -10,6 +10,14 @@
 //
 // Nao ha valor arbitrario aqui — todo hex tem origem em ordinal do DOC 05.
 
+// §2.9 semaforo — fonte unica das tres cores de estado (verde/amarelo/
+// vermelho). ME 8.06.4 fixou o amarelo em #F2A900 (sem equivalente Tailwind).
+// `semantic` (success/warning/danger), `semaforo` e `scoreScale` derivam
+// destas tres constantes; nenhum hex de semaforo e repetido como literal.
+const SEMAFORO_VERDE = '#16A34A';
+const SEMAFORO_AMARELO = '#F2A900';
+const SEMAFORO_VERMELHO = '#DC2626';
+
 export const COLORS = {
   // §2.1 paleta primaria
   primary: {
@@ -20,12 +28,20 @@ export const COLORS = {
     teal: '#14B8A6',
     tealHover: '#0D9488', // §2.3 hover teal
   },
-  // §2.1 semantica
+  // §2.1 semantica — deriva do semaforo canonico acima.
   semantic: {
-    success: '#16A34A',
-    warning: '#F2A900', // §2.1 amarelo semaforo (ME 8.06.4: #D97706 -> #F2A900)
-    danger: '#DC2626',
+    success: SEMAFORO_VERDE,
+    warning: SEMAFORO_AMARELO,
+    danger: SEMAFORO_VERMELHO,
     dangerHover: '#B91C1C', // §2.3 hover danger
+  },
+  // §2.9 semaforo — alias semantico nomeado das tres cores de estado,
+  // consumido por componentes que exibem o estado verde/amarelo/vermelho.
+  // Danger de acao (excluir, erro, campo obrigatorio) usa `semantic.danger`.
+  semaforo: {
+    verde: SEMAFORO_VERDE,
+    amarelo: SEMAFORO_AMARELO,
+    vermelho: SEMAFORO_VERMELHO,
   },
   // §2.1 fundos
   background: {
@@ -77,12 +93,12 @@ export const COLORS = {
   // e §2.5 escala Radar NR-1 (0-49 vermelho, 50-65 amarelo, 66-100 verde).
   // Hex identicos aos de `semantic` — sao os mesmos por definicao canonica.
   scoreScale: {
-    climateLow: '#DC2626',
-    climateMid: '#F2A900',
-    climateHigh: '#16A34A',
-    nr1Low: '#DC2626',
-    nr1Mid: '#F2A900',
-    nr1High: '#16A34A',
+    climateLow: SEMAFORO_VERMELHO,
+    climateMid: SEMAFORO_AMARELO,
+    climateHigh: SEMAFORO_VERDE,
+    nr1Low: SEMAFORO_VERMELHO,
+    nr1Mid: SEMAFORO_AMARELO,
+    nr1High: SEMAFORO_VERDE,
   },
   // §2.6 nos do organograma
   orgChart: {

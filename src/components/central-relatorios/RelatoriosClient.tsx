@@ -592,7 +592,7 @@ export function RelatoriosClient(props: Props): JSX.Element {
             right: 24,
             padding: '12px 20px',
             background: '#DCFCE7',
-            border: '1px solid #16A34A',
+            border: `1px solid ${COLORS.semantic.success}`,
             borderRadius: 10,
             fontSize: 13,
             color: '#15803D',

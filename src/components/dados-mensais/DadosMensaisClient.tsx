@@ -863,7 +863,7 @@ export function DadosMensaisClient(props: DadosMensaisClientProps): JSX.Element 
                 }}
               >
                 Dias úteis do mês
-                <span style={{ color: '#DC2626' }}> *</span>
+                <span style={{ color: COLORS.semantic.danger }}> *</span>
               </label>
               <input
                 type="number"
@@ -1236,7 +1236,7 @@ export function DadosMensaisClient(props: DadosMensaisClientProps): JSX.Element 
             right: 24,
             padding: '12px 20px',
             background: '#DCFCE7',
-            border: '1px solid #16A34A',
+            border: `1px solid ${COLORS.semantic.success}`,
             borderRadius: 10,
             fontSize: 13,
             color: '#15803D',
@@ -1279,7 +1279,7 @@ export function DadosMensaisClient(props: DadosMensaisClientProps): JSX.Element 
             borderRadius: 8,
             fontSize: 14,
             color: '#FFFFFF',
-            background: '#DC2626',
+            background: COLORS.semantic.danger,
             boxShadow: '0 8px 24px rgba(0, 0, 0, 0.15)',
             zIndex: 500,
             maxWidth: 360,

@@ -63,8 +63,8 @@ const BOLINHA_DIAMETRO = 10 as const;
  * dashboard individual.
  */
 const CORES_BOLINHA_NATUREZA = {
-  verde: '#16A34A',
-  vermelho: '#DC2626',
+  verde: COLORS.semaforo.verde,
+  vermelho: COLORS.semaforo.vermelho,
 } as const;
 
 /**

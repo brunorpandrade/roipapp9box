@@ -22,6 +22,7 @@
 import type { JSX } from 'react';
 
 import { Modal } from '../ui/Modal';
+import { COLORS } from '../../lib/design-tokens/colors';
 
 interface RegenerateConfirmModalProps {
   open: boolean;
@@ -106,7 +107,7 @@ export function RegenerateConfirmModal(props: RegenerateConfirmModalProps): JSX.
             disabled={loading}
             style={{
               padding: '9px 18px',
-              background: loading ? '#FCA5A5' : '#DC2626',
+              background: loading ? '#FCA5A5' : COLORS.semantic.danger,
               color: '#FFFFFF',
               border: 'none',
               borderRadius: 8,

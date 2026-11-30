@@ -37,7 +37,7 @@ set -o pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO_ROOT" || exit 2
 
-TOTAL=11
+TOTAL=12
 STEP=0
 FAILED=""
 
@@ -66,6 +66,7 @@ run_step "prettier --check ." npx prettier --check .
 run_step "check-forbidden-terms.sh" bash scripts/check-forbidden-terms.sh
 run_step "check-no-raw-sql.sh" bash scripts/check-no-raw-sql.sh
 run_step "check-no-dead-exports.sh" bash scripts/check-no-dead-exports.sh
+run_step "check-semaforo-palette.sh" bash scripts/check-semaforo-palette.sh
 run_step "verify-migration.mjs" node scripts/verify-migration.mjs
 run_step "vitest run" npx vitest run
 run_step "verify-canonic-consistency.mjs --mode=repo" \
