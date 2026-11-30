@@ -1,12 +1,14 @@
-// ROIP APP 9BOX — teste de integracao ME-fila2-seed do helper canonico
+// ROIP APP 9BOX — teste de integracao do helper canonico
 // `activeInMonthWhere` (src/lib/scope/activeInMonth.ts).
 //
-// Cobertura canonica:
+// Cobertura canonica (ME-1.27):
 // - Elegibilidade temporal por `dataAdmissao <= lastDay(mes)`.
-// - Exclusao de employees desligados antes de `firstDay(mes)`.
+// - Exclusao de employees desligados antes de `firstDay(mes)` pela data
+//   civil `employees.dataDesligamento` (caminho canonico de producao).
+// - Fallback para inativos sem data civil (seed demo / legado): DATE do
+//   evento de inativacao mais recente.
 // - Inclusao de employees desligados dentro do proprio mes.
-// - Independencia canonica do campo `employees.status` (nao filtra por
-//   estado atual — filtro puramente cronologico).
+// - Employee inativo SEM data civil e SEM evento nao e excluido.
 //
 // Padrao S009 estendido: 1 company local ao describe, CNPJ unico da
 // faixa 10000000000750..75X. Cleanup L32 em afterAll.
@@ -100,6 +102,7 @@ async function createEmployee(
   name: string,
   dataAdmissao: Date,
   status: 'ativo' | 'inativo' = 'ativo',
+  dataDesligamento: string | null = null,
 ): Promise<number> {
   const [row] = await client.db
     .insert(employees)
@@ -117,6 +120,7 @@ async function createEmployee(
       nivelHierarquico: 'operacional',
       departamento: 'Administrativo',
       status,
+      dataDesligamento,
       passwordHash: HASH_A,
       passwordSet: true,
     })
@@ -141,32 +145,39 @@ async function createTerminationEvent(
   });
 }
 
-describe('ME-fila2-seed — activeInMonthWhere (helper canonico §3.11)', () => {
+describe('ME-1.27 — activeInMonthWhere (elegibilidade §3.11, data civil + fallback)', () => {
   const CNPJ = '10000000000750';
   let companyId: number;
-  let idPre2026: number;
-  let idJan2026: number;
-  let idSet2026: number;
-  let idJun2027: number;
-  let idDesligadoAgo2026: number;
+  let idAlice: number; // admissao 2025-06, ativo
+  let idBruno: number; // admissao 2026-01, ativo
+  let idCarla: number; // admissao 2026-09, ativo
+  let idDiego: number; // admissao 2027-06, ativo
+  let idEduardo: number; // desligado por data civil 2026-08-15
+  let idFabio: number; // desligado por evento 2026-07-10 (sem data civil)
 
   beforeAll(async () => {
     companyId = await createCompany(CNPJ);
-    idPre2026 = await createEmployee(companyId, 'Alice PreDemo', new Date('2025-06-15'));
-    idJan2026 = await createEmployee(companyId, 'Bruno Kickoff', new Date('2026-01-05'));
-    idSet2026 = await createEmployee(companyId, 'Carla Set2026', new Date('2026-09-01'));
-    idJun2027 = await createEmployee(companyId, 'Diego Jun2027', new Date('2027-06-10'));
-    idDesligadoAgo2026 = await createEmployee(
+    idAlice = await createEmployee(companyId, 'Alice PreDemo', new Date('2025-06-15'));
+    idBruno = await createEmployee(companyId, 'Bruno Kickoff', new Date('2026-01-05'));
+    idCarla = await createEmployee(companyId, 'Carla Set2026', new Date('2026-09-01'));
+    idDiego = await createEmployee(companyId, 'Diego Jun2027', new Date('2027-06-10'));
+    // Caminho canonico de producao: data civil de desligamento.
+    idEduardo = await createEmployee(
       companyId,
-      'Eduardo Desligado',
+      'Eduardo CivilDesligado',
       new Date('2025-11-20'),
       'inativo',
+      '2026-08-15',
     );
-    await createTerminationEvent(
+    // Fallback: inativo sem data civil, exclusao pela DATE do evento.
+    idFabio = await createEmployee(
       companyId,
-      idDesligadoAgo2026,
-      new Date('2026-08-15T10:00:00.000Z'),
+      'Fabio FallbackEvento',
+      new Date('2026-02-01'),
+      'inativo',
+      null,
     );
+    await createTerminationEvent(companyId, idFabio, new Date('2026-07-10T09:00:00.000Z'));
   });
 
   async function selectActive(mes: string): Promise<number[]> {
@@ -185,41 +196,45 @@ describe('ME-fila2-seed — activeInMonthWhere (helper canonico §3.11)', () => 
     expect(ids).toEqual([]);
   });
 
-  it('Caso 2: mes=2026-04 → Alice + Bruno + Eduardo (Eduardo ativo em abril)', async () => {
+  it('Caso 2: mes=2026-04 → Alice, Bruno, Eduardo, Fabio (nenhum desligado ainda)', async () => {
     const ids = await selectActive('2026-04');
     expect(ids.sort((a, b) => a - b)).toEqual(
-      [idPre2026, idJan2026, idDesligadoAgo2026].sort((a, b) => a - b),
+      [idAlice, idBruno, idEduardo, idFabio].sort((a, b) => a - b),
     );
   });
 
-  it('Caso 3: mes=2026-08 → Eduardo APARECE (desligado 2026-08-15 dentro do mes)', async () => {
+  it('Caso 3: 2026-07 → Fabio e Eduardo aparecem (ainda nao desligados)', async () => {
+    const ids = await selectActive('2026-07');
+    expect(ids).toContain(idFabio);
+    expect(ids).toContain(idEduardo);
+  });
+
+  it('Caso 4: 2026-08 → Eduardo aparece (civil); Fabio some (fallback)', async () => {
     const ids = await selectActive('2026-08');
-    expect(ids).toContain(idDesligadoAgo2026);
-    expect(ids).toContain(idPre2026);
-    expect(ids).toContain(idJan2026);
-    expect(ids).not.toContain(idSet2026);
-    expect(ids).not.toContain(idJun2027);
+    expect(ids).toContain(idEduardo);
+    expect(ids).not.toContain(idFabio);
   });
 
-  it('Caso 4: mes=2026-09 → Eduardo NAO aparece (desligado antes de 2026-09-01)', async () => {
+  it('Caso 5: mes=2026-09 → Eduardo e Fabio SOME; Carla aparece', async () => {
     const ids = await selectActive('2026-09');
-    expect(ids).not.toContain(idDesligadoAgo2026);
-    expect(ids).toContain(idSet2026);
-    expect(ids).toContain(idPre2026);
-    expect(ids).toContain(idJan2026);
-    expect(ids).not.toContain(idJun2027);
+    expect(ids).not.toContain(idEduardo);
+    expect(ids).not.toContain(idFabio);
+    expect(ids).toContain(idCarla);
+    expect(ids).toContain(idAlice);
+    expect(ids).not.toContain(idDiego);
   });
 
-  it('Caso 5: mes=2027-07 → Alice + Bruno + Carla + Diego, Eduardo excluido', async () => {
+  it('Caso 6: mes=2027-07 → Alice, Bruno, Carla, Diego (Eduardo e Fabio excluidos)', async () => {
     const ids = await selectActive('2027-07');
     expect(ids.sort((a, b) => a - b)).toEqual(
-      [idPre2026, idJan2026, idSet2026, idJun2027].sort((a, b) => a - b),
+      [idAlice, idBruno, idCarla, idDiego].sort((a, b) => a - b),
     );
   });
 
-  it('Independencia: employee status=inativo sem desligamento canonico → aparece', async () => {
-    // Regressao contra retorno da regra anterior (`status='ativo'`).
-    const id = await createEmployee(companyId, 'Faltando Ete', new Date('2026-03-15'), 'inativo');
+  it('Independencia: inativo SEM data civil e SEM evento → aparece', async () => {
+    // Filtro e cronologico por data de desligamento (civil ou evento): um
+    // inativo sem nenhuma das duas nao e excluido retroativamente.
+    const id = await createEmployee(companyId, 'Sem Nada', new Date('2026-03-15'), 'inativo', null);
     const ids = await selectActive('2026-09');
     expect(ids).toContain(id);
   });

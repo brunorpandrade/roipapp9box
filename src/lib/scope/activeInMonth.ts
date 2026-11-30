@@ -29,7 +29,7 @@
 // - Colaborador admitido em mes N > M NAO aparece em consultas do mes M.
 // - Colaborador desligado em mes N < M NAO aparece em consultas do mes M.
 // - Colaborador desligado em mes N == M APARECE em consultas do mes M
-//   (comportamento canonico — dado o dia de inativacao dentro do mes,
+//   (comportamento canonico — dado o dia de desligamento dentro do mes,
 //   o colaborador esteve ativo por parte do mes).
 // - Estado `employees.status` NAO participa mais do filtro temporal.
 //
@@ -38,7 +38,7 @@
 //   `tests/integration/me-fila2-active-in-month.test.ts`.
 // RV-14: um statement por linha, largura <= 100 colunas.
 
-import { and, eq, lt, lte, notInArray, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, lte, notInArray, type SQL } from 'drizzle-orm';
 
 import type { RoipDatabase } from '../../db/client';
 import { employees, employeeTerminationEvents } from '../../db/schema';
@@ -71,9 +71,15 @@ export function monthBounds(mes: string): MonthBounds {
 
 /**
  * Materializa o array canonico de employeeIds desligados antes do
- * primeiro instante de M (fonte: `employeeTerminationEvents`).
- * Indexado canonicamente por `idx_ete_company_data(companyId,
- * dataInativacao)`.
+ * primeiro dia civil de M. Fonte primaria: `employees.dataDesligamento`
+ * — a data civil informada no formulario de desligamento (ME-1.13), nao
+ * o timestamp de registro da inativacao. Fallback para inativos sem data
+ * civil (seed demo e registros legados): a DATE do evento de inativacao
+ * mais recente (`employeeTerminationEvents.dataInativacao`). ME-1.27: a
+ * elegibilidade das paginas de dados mensais (RH e lider) passa a usar a
+ * data civil de desligamento; o colaborador some da pagina no mes
+ * seguinte ao desligamento, independentemente de quando a inativacao foi
+ * registrada no sistema.
  *
  * @param db instancia canonica `RoipDatabase`.
  * @param companyId escopo canonico da consulta.
@@ -85,16 +91,64 @@ export async function resolveDesligadosPreviosIds(
   companyId: number,
   firstDay: Date,
 ): Promise<number[]> {
-  const rows = await db
-    .select({ id: employeeTerminationEvents.employeeId })
-    .from(employeeTerminationEvents)
+  const firstDayCivil = firstDay.toISOString().slice(0, 10);
+  const ids = new Set<number>();
+
+  // Caminho canonico (producao): data civil de desligamento. Fonte de
+  // verdade quando preenchida — todo desligamento real grava
+  // `employees.dataDesligamento` a partir do formulario (ME-1.13).
+  const comData = await db
+    .select({ id: employees.id, dataDesligamento: employees.dataDesligamento })
+    .from(employees)
+    .where(and(eq(employees.companyId, companyId), isNotNull(employees.dataDesligamento)));
+  for (const row of comData) {
+    if (row.dataDesligamento !== null && row.dataDesligamento < firstDayCivil) {
+      ids.add(row.id);
+    }
+  }
+
+  // Fallback (seed demo e registros legados sem data civil): usa a DATE
+  // do timestamp de registro da inativacao, tomando o evento mais recente
+  // por employee. So entra aqui quem esta inativo e sem data civil.
+  const semData = await db
+    .select({ id: employees.id })
+    .from(employees)
     .where(
       and(
-        eq(employeeTerminationEvents.companyId, companyId),
-        lt(employeeTerminationEvents.dataInativacao, firstDay),
+        eq(employees.companyId, companyId),
+        eq(employees.status, 'inativo'),
+        isNull(employees.dataDesligamento),
       ),
     );
-  return rows.map((r) => r.id);
+  if (semData.length > 0) {
+    const semDataIds = semData.map((r) => r.id);
+    const eventos = await db
+      .select({
+        employeeId: employeeTerminationEvents.employeeId,
+        dataInativacao: employeeTerminationEvents.dataInativacao,
+      })
+      .from(employeeTerminationEvents)
+      .where(
+        and(
+          eq(employeeTerminationEvents.companyId, companyId),
+          inArray(employeeTerminationEvents.employeeId, semDataIds),
+        ),
+      );
+    const maxPorEmployee = new Map<number, Date>();
+    for (const ev of eventos) {
+      const atual = maxPorEmployee.get(ev.employeeId);
+      if (atual === undefined || ev.dataInativacao > atual) {
+        maxPorEmployee.set(ev.employeeId, ev.dataInativacao);
+      }
+    }
+    for (const [employeeId, dataInativacao] of maxPorEmployee) {
+      if (dataInativacao.toISOString().slice(0, 10) < firstDayCivil) {
+        ids.add(employeeId);
+      }
+    }
+  }
+
+  return [...ids];
 }
 
 /**
