@@ -52,4 +52,12 @@ export interface UploadResult {
   linhasSucesso: number;
   linhasErro: number;
   erros: LinhaErro[];
+  /**
+   * ME-1.29 — numero de colaboradores do arquivo que ja possuem dados
+   * gravados no mes e, portanto, seriam sobrescritos. Preenchido pela
+   * proc `spreadsheets.uploadRHData` (inclusive no modo `dryRun`, usado
+   * pelo aviso de sobrescrita do modal). Ausente nos uploads que nao
+   * computam sobrescrita (ex.: cadastro de colaboradores).
+   */
+  sobrescritos?: number;
 }

@@ -84,7 +84,7 @@
 
 import { TRPCError } from '@trpc/server';
 import ExcelJS from 'exceljs';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { formatCpf } from '../../lib/cpf/formatCpf';
@@ -96,11 +96,17 @@ import {
   employeeGoals,
   employees,
   employeeLeaderHistory,
+  performanceData,
 } from '../../db/schema';
 import { listEmployeeVariables } from '../services/employeeVariables';
 import { rhAllowedProcedure } from '../auth/rhAllowedProcedure';
 import { roleProcedure, router } from '../trpc';
 import { assertUserCompanyScope } from '../../lib/scope/userCompanyScope';
+import {
+  activeInMonthWhere,
+  monthBounds,
+  resolveDesligadosPreviosIds,
+} from '../../lib/scope/activeInMonth';
 import type { AuthenticatedUser, Context } from '../trpc';
 import { createCallerFactory } from '../trpc';
 import { createMonthlyDataRouter, FAMILIA_6_JOB_FAMILY } from './monthlyData';
@@ -204,6 +210,9 @@ export const UPLOAD_RH_DATA_INPUT_SCHEMA = z.object({
   mes: MES_INPUT_SCHEMA_SPREADSHEETS,
   xlsxBase64: z.string().min(1),
   diasUteis: z.number().int().min(1).max(31).optional(),
+  // ME-1.29 — quando true, parseia e conta sobrescritos sem gravar
+  // (preview para o aviso de sobrescrita do modal).
+  dryRun: z.boolean().optional(),
 });
 
 /** Input canonico da proc `downloadLeaderTemplate`. */
@@ -253,8 +262,8 @@ export interface SaveMonthlyRHInput {
   diasUteis?: number;
   colaboradores?: Array<{
     employeeId: number;
-    custoTotalMes: string;
-    faltas: number;
+    custoTotalMes?: string;
+    faltas?: number;
   }>;
 }
 
@@ -343,6 +352,7 @@ export function sanitizeRazaoSocial(razaoSocial: string): string {
 async function loadRHTemplateData(
   db: RoipDatabase,
   companyId: number,
+  mes: string,
 ): Promise<{
   razaoSocial: string;
   linhas: Array<{
@@ -365,6 +375,13 @@ async function loadRHTemplateData(
     });
   }
 
+  // ME-1.30 — a planilha modelo usa a MESMA regra temporal da pagina de
+  // dados mensais (§3.11, elegibilidade por admissao ate o mes e exclusao
+  // dos desligados antes do primeiro dia civil do mes — ME-1.27). Antes o
+  // template usava `status='ativo'` sem mes, trazendo colaboradores que a
+  // pagina ja nao lista (desligados no mes) e omitindo os que ela mostra.
+  const bounds = monthBounds(mes);
+  const desligados = await resolveDesligadosPreviosIds(db, companyId, bounds.firstDay);
   const empRows = await db
     .select({
       id: employees.id,
@@ -374,7 +391,7 @@ async function loadRHTemplateData(
       descricaoCBO: employees.descricaoCBO,
     })
     .from(employees)
-    .where(and(eq(employees.companyId, companyId), eq(employees.status, 'ativo')))
+    .where(activeInMonthWhere(companyId, bounds, desligados))
     .orderBy(asc(employees.name));
 
   const linhas: Array<{
@@ -805,8 +822,8 @@ function usedRowCount(ws: ExcelJS.Worksheet): number {
 interface RHLinhaParsed {
   linha: number;
   employeeId: number;
-  custoTotalMes: string;
-  faltas: number;
+  custoTotalMes?: string;
+  faltas?: number;
 }
 
 async function parseRHUpload(
@@ -844,11 +861,19 @@ async function parseRHUpload(
   for (let r = 2; r <= last; r += 1) {
     const nome = cellString(ws, r, 1);
     const cpf = cellString(ws, r, 2);
-    const custoStr = cellString(ws, r, 5);
-    const faltasStr = cellString(ws, r, 6);
+    const custoStr = cellString(ws, r, 5).trim();
+    const faltasStr = cellString(ws, r, 6).trim();
 
     // Linha vazia — ignora (informativo, nao falha).
     if (nome === '' && cpf === '' && custoStr === '' && faltasStr === '') {
+      continue;
+    }
+
+    // ME-1.29 — colaborador listado mas sem custo nem faltas: nada a
+    // gravar (nao e erro). Alinha ao save tolerante da ME-1.28: celula em
+    // branco significa "nao lancar", nao "lancar zero". Antes, custo vazio
+    // virava '0.00' e derrubava a importacao inteira com custo<=0.
+    if (custoStr === '' && faltasStr === '') {
       continue;
     }
 
@@ -863,23 +888,36 @@ async function parseRHUpload(
       continue;
     }
 
-    const custoNum = Number(custoStr.replace(',', '.'));
-    if (!Number.isFinite(custoNum)) {
-      erros.push({ linha: r, coluna: 'Custo mensal (R$)', mensagem: MSG_VALOR_NAO_NUMERICO });
-      continue;
-    }
-    const faltasNum = Number(faltasStr);
-    if (!Number.isInteger(faltasNum) || faltasNum < 0) {
-      erros.push({ linha: r, coluna: 'Faltas', mensagem: MSG_VALOR_NAO_NUMERICO });
-      continue;
+    // ME-1.29 — cada campo so entra quando informado. Celula numerica
+    // preenchida mas invalida continua sendo erro de linha.
+    let custoTotalMes: string | undefined;
+    if (custoStr !== '') {
+      const custoNum = Number(custoStr.replace(',', '.'));
+      if (!Number.isFinite(custoNum)) {
+        erros.push({ linha: r, coluna: 'Custo mensal (R$)', mensagem: MSG_VALOR_NAO_NUMERICO });
+        continue;
+      }
+      custoTotalMes = custoNum.toFixed(2);
     }
 
-    linhas.push({
-      linha: r,
-      employeeId,
-      custoTotalMes: custoNum.toFixed(2),
-      faltas: faltasNum,
-    });
+    let faltas: number | undefined;
+    if (faltasStr !== '') {
+      const faltasNum = Number(faltasStr);
+      if (!Number.isInteger(faltasNum) || faltasNum < 0) {
+        erros.push({ linha: r, coluna: 'Faltas', mensagem: MSG_VALOR_NAO_NUMERICO });
+        continue;
+      }
+      faltas = faltasNum;
+    }
+
+    const parsed: RHLinhaParsed = { linha: r, employeeId };
+    if (custoTotalMes !== undefined) {
+      parsed.custoTotalMes = custoTotalMes;
+    }
+    if (faltas !== undefined) {
+      parsed.faltas = faltas;
+    }
+    linhas.push(parsed);
   }
 
   return { linhas, erros };
@@ -1081,7 +1119,7 @@ export function createSpreadsheetsRouter(deps: CreateSpreadsheetsRouterDeps = {}
       .input(DOWNLOAD_RH_TEMPLATE_INPUT_SCHEMA)
       .mutation(async ({ ctx, input }): Promise<DownloadResult> => {
         assertCompanyScope(ctx.user, input.companyId);
-        const data = await loadRHTemplateData(ctx.db, input.companyId);
+        const data = await loadRHTemplateData(ctx.db, input.companyId, input.mes);
         const buf = await buildRHTemplateBuffer(data);
         const filename = `template_rh_${sanitizeRazaoSocial(data.razaoSocial)}_${input.mes}.xlsx`;
         return {
@@ -1101,6 +1139,38 @@ export function createSpreadsheetsRouter(deps: CreateSpreadsheetsRouterDeps = {}
         const ws = await readUploadWorksheet(input.xlsxBase64, NOME_ABA_RH, MSG_ABA_AUSENTE_RH);
         const { linhas, erros } = await parseRHUpload(ctx.db, input.companyId, ws);
 
+        // ME-1.29 — conta colaboradores do arquivo que ja tem linha em
+        // `performanceData` neste mes (seriam sobrescritos). Alimenta o
+        // aviso de sobrescrita do modal (D2), inclusive no modo dryRun.
+        let sobrescritos = 0;
+        if (linhas.length > 0) {
+          const empIds = linhas.map((l) => l.employeeId);
+          const existentes = await ctx.db
+            .select({ employeeId: performanceData.employeeId })
+            .from(performanceData)
+            .where(
+              and(
+                eq(performanceData.companyId, input.companyId),
+                eq(performanceData.mes, input.mes),
+                inArray(performanceData.employeeId, empIds),
+              ),
+            );
+          sobrescritos = existentes.length;
+        }
+
+        // ME-1.29 — preview: nao grava, apenas devolve a contagem de
+        // sobrescritos e eventuais erros de parse (CPF/numerico).
+        if (input.dryRun === true) {
+          return {
+            ok: erros.length === 0,
+            linhasProcessadas: linhas.length + erros.length,
+            linhasSucesso: 0,
+            linhasErro: erros.length,
+            erros,
+            sobrescritos,
+          };
+        }
+
         if (linhas.length === 0) {
           return {
             ok: erros.length === 0,
@@ -1108,26 +1178,32 @@ export function createSpreadsheetsRouter(deps: CreateSpreadsheetsRouterDeps = {}
             linhasSucesso: 0,
             linhasErro: erros.length,
             erros,
+            sobrescritos,
           };
         }
 
         // Delega ao caller canonico (S185). Erros de negocio §3.12
         // (custo>0, faltas<=diasUteis, mes fechado) sao capturados
         // linha a linha para preservar semantica "processa todas".
+        // ME-1.29 — cada campo so e enviado quando presente (save parcial
+        // da ME-1.28): custo e/ou faltas em branco preservam o valor atual.
         const sucessos: number[] = [];
         for (const linha of linhas) {
+          const colab: { employeeId: number; custoTotalMes?: string; faltas?: number } = {
+            employeeId: linha.employeeId,
+          };
+          if (linha.custoTotalMes !== undefined) {
+            colab.custoTotalMes = linha.custoTotalMes;
+          }
+          if (linha.faltas !== undefined) {
+            colab.faltas = linha.faltas;
+          }
           try {
             await facade.saveMonthlyRHData(ctx, {
               companyId: input.companyId,
               mes: input.mes,
               diasUteis: input.diasUteis,
-              colaboradores: [
-                {
-                  employeeId: linha.employeeId,
-                  custoTotalMes: linha.custoTotalMes,
-                  faltas: linha.faltas,
-                },
-              ],
+              colaboradores: [colab],
             });
             sucessos.push(linha.linha);
           } catch (err) {
@@ -1144,6 +1220,7 @@ export function createSpreadsheetsRouter(deps: CreateSpreadsheetsRouterDeps = {}
           linhasSucesso,
           linhasErro,
           erros,
+          sobrescritos,
         };
       }),
 

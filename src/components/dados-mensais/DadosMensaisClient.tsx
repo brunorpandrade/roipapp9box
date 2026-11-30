@@ -451,6 +451,20 @@ export function DadosMensaisClient(props: DadosMensaisClientProps): JSX.Element 
   );
 
   // -------------------------------------------------------------------
+  // Import em massa RH — conversao do arquivo em Base64 (ME-1.29)
+  // -------------------------------------------------------------------
+
+  const fileToBase64 = useCallback(async (file: File): Promise<string> => {
+    const arrayBuffer = await file.arrayBuffer();
+    const bytes = new Uint8Array(arrayBuffer);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 1) {
+      binary += String.fromCharCode(bytes[i]!);
+    }
+    return btoa(binary);
+  }, []);
+
+  // -------------------------------------------------------------------
   // Filtro de busca
   // -------------------------------------------------------------------
 
@@ -1341,17 +1355,20 @@ export function DadosMensaisClient(props: DadosMensaisClientProps): JSX.Element 
               return { filename: res.filename, xlsxBase64: res.xlsxBase64 };
             }}
             onUpload={async (file) => {
-              const arrayBuffer = await file.arrayBuffer();
-              const bytes = new Uint8Array(arrayBuffer);
-              let binary = '';
-              for (let i = 0; i < bytes.length; i += 1) {
-                binary += String.fromCharCode(bytes[i]!);
-              }
-              const base64 = btoa(binary);
+              const base64 = await fileToBase64(file);
               return actions.uploadRHDataMonthly!({
                 companyId,
                 mes,
                 xlsxBase64: base64,
+              });
+            }}
+            onPreview={async (file) => {
+              const base64 = await fileToBase64(file);
+              return actions.uploadRHDataMonthly!({
+                companyId,
+                mes,
+                xlsxBase64: base64,
+                dryRun: true,
               });
             }}
             onSuccess={() => {

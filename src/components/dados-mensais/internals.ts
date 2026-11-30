@@ -227,6 +227,7 @@ export interface DadosMensaisClientActions {
     readonly companyId: number;
     readonly mes: string;
     readonly xlsxBase64: string;
+    readonly dryRun?: boolean;
   }) => Promise<{
     readonly ok: boolean;
     readonly linhasProcessadas: number;
@@ -237,6 +238,7 @@ export interface DadosMensaisClientActions {
       readonly coluna: string;
       readonly mensagem: string;
     }[];
+    readonly sobrescritos?: number;
   }>;
 }
 

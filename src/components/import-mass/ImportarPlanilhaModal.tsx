@@ -62,6 +62,8 @@ export interface UploadResultDisplay {
   readonly erros: readonly LinhaErroDisplay[];
   /** ME-080b Dispatch 4 — credenciais iniciais dos colaboradores cadastrados. */
   readonly credenciaisXlsxBase64?: string;
+  /** ME-1.29 — colaboradores do arquivo que ja tem dados no mes. */
+  readonly sobrescritos?: number;
 }
 
 /** Retorno canonico do download de template. */
@@ -82,6 +84,12 @@ export interface ImportarPlanilhaModalProps {
   readonly onDownloadTemplate: () => Promise<TemplateDownloadResult>;
   /** Handler canonico do upload — recebe File, retorna resultado. */
   readonly onUpload: (file: File) => Promise<UploadResultDisplay>;
+  /**
+   * ME-1.29 — preview opcional (dry run): conta sobrescritas sem gravar.
+   * Quando fornecido, o modal valida o arquivo antes de gravar e, se houver
+   * colaboradores com dados no mes, exige confirmacao explicita (D2).
+   */
+  readonly onPreview?: (file: File) => Promise<UploadResultDisplay>;
   /** Handler chamado apos fechamento com sucesso — dispara refetch. */
   readonly onSuccess: () => void;
 }
@@ -305,6 +313,14 @@ const RESULT_ERROR_STYLE: React.CSSProperties = {
   color: COLORS.badge.dangerText,
 };
 
+// ME-1.29 — caixa de aviso de sobrescrita (D2). Usa o par de atencao
+// canonico dos badges (nao e estado de semaforo).
+const CONFIRM_BOX_STYLE: React.CSSProperties = {
+  ...RESULT_BOX_STYLE,
+  background: COLORS.badge.warningBg,
+  color: COLORS.badge.warningText,
+};
+
 const ERROR_LIST_STYLE: React.CSSProperties = {
   maxHeight: 200,
   overflowY: 'auto',
@@ -323,7 +339,7 @@ const ERROR_ITEM_STYLE: React.CSSProperties = {
 // Componente canonico
 // ============================================================
 
-type Phase = 'idle' | 'validating' | 'uploading' | 'result';
+type Phase = 'idle' | 'validating' | 'uploading' | 'confirm' | 'result';
 
 export function ImportarPlanilhaModal(props: ImportarPlanilhaModalProps): JSX.Element | null {
   const labels = resolveVariantLabels(props.variant);
@@ -332,6 +348,7 @@ export function ImportarPlanilhaModal(props: ImportarPlanilhaModalProps): JSX.El
   const [phase, setPhase] = useState<Phase>('idle');
   const [uploadResult, setUploadResult] = useState<UploadResultDisplay | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [sobrescritos, setSobrescritos] = useState(0);
   const [dropActive, setDropActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -355,6 +372,7 @@ export function ImportarPlanilhaModal(props: ImportarPlanilhaModalProps): JSX.El
       setPhase('idle');
       setUploadResult(null);
       setUploadError(null);
+      setSobrescritos(0);
       setDropActive(false);
     }
   }, [props.open]);
@@ -434,8 +452,9 @@ export function ImportarPlanilhaModal(props: ImportarPlanilhaModalProps): JSX.El
     }
   }, [props]);
 
-  const handleSubmit = useCallback(async (): Promise<void> => {
-    if (selectedFile === null || headerError !== null) return;
+  // Gravacao efetiva (comum ao caminho direto e ao pos-confirmacao).
+  const doUpload = useCallback(async (): Promise<void> => {
+    if (selectedFile === null) return;
     setPhase('uploading');
     setUploadError(null);
     try {
@@ -447,7 +466,38 @@ export function ImportarPlanilhaModal(props: ImportarPlanilhaModalProps): JSX.El
       setUploadError(msg);
       setPhase('idle');
     }
-  }, [selectedFile, headerError, props]);
+  }, [selectedFile, props]);
+
+  const handleSubmit = useCallback(async (): Promise<void> => {
+    if (selectedFile === null || headerError !== null) return;
+    // ME-1.29 — com preview, conta sobrescritas antes de gravar (D2). Se
+    // houver colaboradores com dados no mes, exige confirmacao explicita.
+    if (props.onPreview !== undefined) {
+      setPhase('uploading');
+      setUploadError(null);
+      try {
+        const preview = await props.onPreview(selectedFile);
+        const n = preview.sobrescritos ?? 0;
+        if (n > 0) {
+          setSobrescritos(n);
+          setPhase('confirm');
+          return;
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Falha ao validar planilha.';
+        setUploadError(msg);
+        setPhase('idle');
+        return;
+      }
+    }
+    await doUpload();
+  }, [selectedFile, headerError, props, doUpload]);
+
+  // Cancela a confirmacao e volta a tela de selecao (nao fecha o modal).
+  const handleCancelConfirm = useCallback((): void => {
+    setPhase('idle');
+    setSobrescritos(0);
+  }, []);
 
   const handleDownloadCredenciais = useCallback((): void => {
     if (uploadResult?.credenciaisXlsxBase64 !== undefined) {
@@ -494,7 +544,17 @@ export function ImportarPlanilhaModal(props: ImportarPlanilhaModalProps): JSX.El
 
         {/* Body */}
         <div style={BODY_STYLE}>
-          {phase !== 'result' && (
+          {phase === 'confirm' && (
+            <div style={CONFIRM_BOX_STYLE}>
+              <strong>Atenção: sobrescrita de dados</strong>
+              <p style={{ margin: '8px 0 0 0' }}>
+                {sobrescritos} colaborador(es) já possuem dados lançados neste mês. Importar esta
+                planilha vai substituir os valores atuais pelos da planilha. Deseja continuar?
+              </p>
+            </div>
+          )}
+
+          {phase !== 'result' && phase !== 'confirm' && (
             <>
               {/* Bloco 1 — Baixe o modelo */}
               <div style={BLOCO_STYLE}>
@@ -576,13 +636,18 @@ export function ImportarPlanilhaModal(props: ImportarPlanilhaModalProps): JSX.El
         <div style={FOOTER_STYLE}>
           <button
             type="button"
-            onClick={handleClose}
+            onClick={phase === 'confirm' ? handleCancelConfirm : handleClose}
             style={BTN_OUTLINE_STYLE}
             disabled={phase === 'uploading'}
           >
             {phase === 'result' ? 'Fechar' : 'Cancelar'}
           </button>
-          {phase !== 'result' && (
+          {phase === 'confirm' && (
+            <button type="button" onClick={() => void doUpload()} style={BTN_PRIMARY_STYLE}>
+              Confirmar e sobrescrever
+            </button>
+          )}
+          {phase !== 'result' && phase !== 'confirm' && (
             <button
               type="button"
               onClick={() => void handleSubmit()}

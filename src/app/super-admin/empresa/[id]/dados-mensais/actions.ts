@@ -370,6 +370,7 @@ export async function uploadRHDataAction(input: {
   readonly mes: string;
   readonly xlsxBase64: string;
   readonly diasUteis?: number;
+  readonly dryRun?: boolean;
 }): Promise<UploadResult> {
   const client = createDbClient(resolveDatabaseUrl());
   try {
@@ -386,6 +387,7 @@ export async function uploadRHDataAction(input: {
       mes: input.mes,
       xlsxBase64: input.xlsxBase64,
       diasUteis: input.diasUteis,
+      dryRun: input.dryRun,
     });
   } finally {
     await closeDbClient(client);

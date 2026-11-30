@@ -19,7 +19,7 @@
 // dedicado exercita o DEFAULT_MONTHLY_DATA_FACADE (caller real).
 
 import ExcelJS from 'exceljs';
-import { inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { closeDbClient, createDbClient, type RoipDbClient } from '../../src/db/client';
@@ -989,6 +989,182 @@ async function buildValidLeaderUpload(
   const buf = await wb.xlsx.writeBuffer();
   return Buffer.from(buf).toString('base64');
 }
+
+// ============================================================
+// uploadRHData — campos parciais (ME-1.29)
+// ============================================================
+
+describe('spreadsheets-router — uploadRHData campos parciais (ME-1.29)', () => {
+  let companyId: number;
+  let empRH: number;
+  let colab1: number;
+  let cpfColab1: string;
+  const mes = '2025-09';
+
+  beforeAll(async () => {
+    companyId = await createCompany('10000000000880');
+    empRH = await createEmployee(companyId);
+    colab1 = await createEmployee(companyId, { name: 'Parcial 1' });
+    const [c1] = await client.db
+      .select({ cpf: employees.cpf })
+      .from(employees)
+      .where(inArray(employees.id, [colab1]));
+    cpfColab1 = c1!.cpf;
+  });
+
+  it('custo em branco + faltas preenchida -> delega so faltas', async () => {
+    const b64 = await buildValidRHUpload([
+      { nome: 'Parcial 1', cpf: cpfColab1, cargo: 'Analista', lider: '—', custo: null, faltas: 2 },
+    ]);
+    const { facade, callsRH } = makeMockFacade();
+    const caller = callerFor(await tokenFor('rh', empRH, companyId), facade);
+    const res = await caller.uploadRHData({ companyId, mes, xlsxBase64: b64, diasUteis: 22 });
+    expect(res.linhasSucesso).toBe(1);
+    expect(res.linhasErro).toBe(0);
+    expect(callsRH.length).toBe(1);
+    expect(callsRH[0]!.colaboradores?.[0]?.faltas).toBe(2);
+    expect(callsRH[0]!.colaboradores?.[0]?.custoTotalMes).toBeUndefined();
+  });
+
+  it('custo preenchido + faltas em branco -> delega so custo', async () => {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet(NOME_ABA_RH);
+    ws.addRow([...COLUNAS_CANONICAS_RH]);
+    ws.addRow(['Parcial 1', cpfColab1, 'Analista', '—', 5000, '']);
+    const b64 = Buffer.from(await wb.xlsx.writeBuffer()).toString('base64');
+    const { facade, callsRH } = makeMockFacade();
+    const caller = callerFor(await tokenFor('rh', empRH, companyId), facade);
+    const res = await caller.uploadRHData({ companyId, mes, xlsxBase64: b64, diasUteis: 22 });
+    expect(res.linhasSucesso).toBe(1);
+    expect(res.linhasErro).toBe(0);
+    expect(callsRH[0]!.colaboradores?.[0]?.custoTotalMes).toBe('5000.00');
+    expect(callsRH[0]!.colaboradores?.[0]?.faltas).toBeUndefined();
+  });
+
+  it('nome/cpf preenchidos mas custo e faltas em branco -> linha ignorada', async () => {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet(NOME_ABA_RH);
+    ws.addRow([...COLUNAS_CANONICAS_RH]);
+    ws.addRow(['Parcial 1', cpfColab1, 'Analista', '—', '', '']);
+    const b64 = Buffer.from(await wb.xlsx.writeBuffer()).toString('base64');
+    const { facade, callsRH } = makeMockFacade();
+    const caller = callerFor(await tokenFor('rh', empRH, companyId), facade);
+    const res = await caller.uploadRHData({ companyId, mes, xlsxBase64: b64, diasUteis: 22 });
+    expect(res.linhasSucesso).toBe(0);
+    expect(res.linhasErro).toBe(0);
+    expect(callsRH.length).toBe(0);
+  });
+});
+
+// ============================================================
+// uploadRHData — dryRun e aviso de sobrescrita (ME-1.29 D2)
+// ============================================================
+
+describe('spreadsheets-router — uploadRHData dryRun e sobrescrita (ME-1.29)', () => {
+  let companyId: number;
+  let empRH: number;
+  let colab1: number;
+  let colab2: number;
+  let cpfColab1: string;
+  let cpfColab2: string;
+  const mes = '2025-07';
+
+  beforeAll(async () => {
+    companyId = await createCompany('10000000000881');
+    empRH = await createEmployee(companyId);
+    colab1 = await createEmployee(companyId, { name: 'Sobre 1' });
+    colab2 = await createEmployee(companyId, { name: 'Sobre 2' });
+    const rows = await client.db
+      .select({ id: employees.id, cpf: employees.cpf })
+      .from(employees)
+      .where(inArray(employees.id, [colab1, colab2]));
+    cpfColab1 = rows.find((r) => r.id === colab1)!.cpf;
+    cpfColab2 = rows.find((r) => r.id === colab2)!.cpf;
+    // colab1 ja tem dado gravado no mes (sera sobrescrito).
+    await client.db.insert(performanceData).values({
+      companyId,
+      employeeId: colab1,
+      mes,
+      custoTotalMes: '4000.00',
+      faltas: 0,
+    });
+  });
+
+  it('dryRun conta sobrescritos e NAO grava', async () => {
+    const b64 = await buildValidRHUpload([
+      { nome: 'Sobre 1', cpf: cpfColab1, cargo: 'Analista', lider: '—', custo: 5000, faltas: 1 },
+      { nome: 'Sobre 2', cpf: cpfColab2, cargo: 'Analista', lider: '—', custo: 6000, faltas: 2 },
+    ]);
+    const { facade, callsRH } = makeMockFacade();
+    const caller = callerFor(await tokenFor('rh', empRH, companyId), facade);
+    const res = await caller.uploadRHData({
+      companyId,
+      mes,
+      xlsxBase64: b64,
+      diasUteis: 22,
+      dryRun: true,
+    });
+    expect(res.sobrescritos).toBe(1);
+    expect(res.linhasSucesso).toBe(0);
+    expect(callsRH.length).toBe(0);
+  });
+
+  it('upload real reporta sobrescritos e grava', async () => {
+    const b64 = await buildValidRHUpload([
+      { nome: 'Sobre 1', cpf: cpfColab1, cargo: 'Analista', lider: '—', custo: 5000, faltas: 1 },
+      { nome: 'Sobre 2', cpf: cpfColab2, cargo: 'Analista', lider: '—', custo: 6000, faltas: 2 },
+    ]);
+    const { facade, callsRH } = makeMockFacade();
+    const caller = callerFor(await tokenFor('rh', empRH, companyId), facade);
+    const res = await caller.uploadRHData({
+      companyId,
+      mes,
+      xlsxBase64: b64,
+      diasUteis: 22,
+    });
+    expect(res.sobrescritos).toBe(1);
+    expect(res.linhasSucesso).toBe(2);
+    expect(callsRH.length).toBe(2);
+  });
+});
+
+// ============================================================
+// downloadRHTemplate — regra temporal da pagina (ME-1.30)
+// ============================================================
+
+describe('spreadsheets-router — downloadRHTemplate regra temporal (ME-1.30)', () => {
+  let companyId: number;
+  let empRH: number;
+  let empDesligado: number;
+  const mes = '2025-08';
+
+  beforeAll(async () => {
+    companyId = await createCompany('10000000000882', 'Empresa Temporal Ltda');
+    empRH = await createEmployee(companyId);
+    await createEmployee(companyId, { name: 'Ativo Agosto' });
+    empDesligado = await createEmployee(companyId, { name: 'Desligado Junho' });
+    // Desligado antes do primeiro dia do mes -> some da pagina no mes seguinte.
+    await client.db
+      .update(employees)
+      .set({ status: 'inativo', dataDesligamento: '2025-06-30' })
+      .where(eq(employees.id, empDesligado));
+  });
+
+  it('template nao inclui colaborador desligado antes do mes', async () => {
+    const caller = callerFor(await tokenFor('rh', empRH, companyId));
+    const res = await caller.downloadRHTemplate({ companyId, mes });
+    const wb = await loadWorkbookFromBase64(res.xlsxBase64);
+    const ws = wb.getWorksheet(NOME_ABA_RH)!;
+    const nomes: string[] = [];
+    ws.eachRow((row, idx) => {
+      if (idx === 1) return;
+      const v = row.getCell(1).value;
+      if (typeof v === 'string' && v !== '') nomes.push(v);
+    });
+    expect(nomes).toContain('Ativo Agosto');
+    expect(nomes).not.toContain('Desligado Junho');
+  });
+});
 
 describe('spreadsheets-router — uploadLeaderData parser + delegacao', () => {
   let companyId: number;
