@@ -92,7 +92,7 @@ import {
 import { getCompanyMonthlyDataByMonth } from '../services/companyMonthlyData';
 import { resolveLeaderLinkAtMonth } from '../services/employeeLeaderHistory';
 import { listEmployeeVariables } from '../services/employeeVariables';
-import { updatePerformanceDataInputRH } from '../services/performanceData';
+import { updatePerformanceDataInputRH, type NewPerformanceData } from '../services/performanceData';
 import { updatePerformanceVariableInputLeader } from '../services/performanceVariableData';
 import { decideRhAllowed, rhAllowedProcedure } from '../auth/rhAllowedProcedure';
 import { loadCLevelSessionContext } from '../../lib/session/cLevelSessionContext';
@@ -750,8 +750,8 @@ export function createMonthlyDataRouter() {
             .array(
               z.object({
                 employeeId: z.number().int().positive(),
-                custoTotalMes: z.string().min(1),
-                faltas: z.number().int().min(0),
+                custoTotalMes: z.string().min(1).optional(),
+                faltas: z.number().int().min(0).optional(),
               }),
             )
             .optional(),
@@ -794,8 +794,10 @@ export function createMonthlyDataRouter() {
 
         // Validacao canonica dos colaboradores (§3.12).
         if (hasColaboradores) {
-          // Pre-verificacao: se ha colaboradores a salvar mas nem input
-          // nem base tem diasUteis, rejeitar com literal canonico.
+          // ME-1.28 — `diasUteis` so e exigido quando algum colaborador do
+          // payload traz `faltas` (custo e validado contra `diasUteis`;
+          // custo isolado nao depende dele). Resolve de input ou base.
+          const algumComFaltas = input.colaboradores!.some((c) => c.faltas !== undefined);
           let effectiveDiasUteis: number | null = null;
           if (hasDiasUteis) {
             effectiveDiasUteis = input.diasUteis!;
@@ -803,26 +805,28 @@ export function createMonthlyDataRouter() {
             const cmd = await getCompanyMonthlyDataByMonth(ctx.db, input.companyId, input.mes);
             effectiveDiasUteis = cmd?.diasUteis ?? null;
           }
-          if (effectiveDiasUteis === null) {
+          if (algumComFaltas && effectiveDiasUteis === null) {
             throw new TRPCError({
               code: 'BAD_REQUEST',
               message: MSG_FALTA_DIAS_UTEIS,
             });
           }
 
-          // Validacao por colaborador.
+          // Validacao por colaborador — cada campo so quando informado.
           for (const c of input.colaboradores!) {
-            if (Number(c.custoTotalMes) <= 0) {
+            if (c.custoTotalMes !== undefined && Number(c.custoTotalMes) <= 0) {
               throw new TRPCError({
                 code: 'BAD_REQUEST',
                 message: MSG_CUSTO_MAIOR_ZERO,
               });
             }
-            if (c.faltas > effectiveDiasUteis) {
-              throw new TRPCError({
-                code: 'BAD_REQUEST',
-                message: MSG_FALTAS_MAIOR_DIAS_UTEIS,
-              });
+            if (c.faltas !== undefined && effectiveDiasUteis !== null) {
+              if (c.faltas > effectiveDiasUteis) {
+                throw new TRPCError({
+                  code: 'BAD_REQUEST',
+                  message: MSG_FALTAS_MAIOR_DIAS_UTEIS,
+                });
+              }
             }
           }
 
@@ -867,6 +871,10 @@ export function createMonthlyDataRouter() {
 
           if (hasColaboradores) {
             for (const c of input.colaboradores!) {
+              // ME-1.28 — colaborador sem nenhum campo de dado e no-op.
+              if (c.custoTotalMes === undefined && c.faltas === undefined) {
+                continue;
+              }
               const pdRows = await tx
                 .select({ id: performanceData.id })
                 .from(performanceData)
@@ -879,13 +887,20 @@ export function createMonthlyDataRouter() {
                 )
                 .limit(1);
               if (pdRows.length === 0) {
-                await tx.insert(performanceData).values({
+                // ME-1.28 — insere apenas os campos informados; omitidos
+                // assumem o default do schema (custoTotalMes null, faltas 0).
+                const values: NewPerformanceData = {
                   companyId: input.companyId,
                   employeeId: c.employeeId,
                   mes: input.mes,
-                  custoTotalMes: c.custoTotalMes,
-                  faltas: c.faltas,
-                });
+                };
+                if (c.custoTotalMes !== undefined) {
+                  values.custoTotalMes = c.custoTotalMes;
+                }
+                if (c.faltas !== undefined) {
+                  values.faltas = c.faltas;
+                }
+                await tx.insert(performanceData).values(values);
               } else {
                 // S079 — setter dedicado por dono do dado ("input RH").
                 await updatePerformanceDataInputRH(tx, input.companyId, c.employeeId, input.mes, {

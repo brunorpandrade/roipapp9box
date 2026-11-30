@@ -123,11 +123,11 @@ export async function loadMonthlyFormAction(input: {
 export async function saveMonthlyRHDataAction(input: {
   readonly companyId: number;
   readonly mes: string;
-  readonly diasUteis: number;
-  readonly colaboradores: ReadonlyArray<{
+  readonly diasUteis?: number;
+  readonly colaboradores?: ReadonlyArray<{
     readonly employeeId: number;
-    readonly custoTotalMes: string;
-    readonly faltas: number;
+    readonly custoTotalMes?: string;
+    readonly faltas?: number;
   }>;
 }): Promise<ActionResult<SaveMonthlyDataResult>> {
   const token = await resolveRawToken();

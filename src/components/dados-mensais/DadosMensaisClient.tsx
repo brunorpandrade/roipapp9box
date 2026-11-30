@@ -327,31 +327,53 @@ export function DadosMensaisClient(props: DadosMensaisClientProps): JSX.Element 
   // -------------------------------------------------------------------
 
   const handleSave = useCallback(async () => {
-    if (!isDirty && diasUteis === '') {
+    // ME-1.28 — monta apenas colaboradores com dado real (custo e/ou
+    // faltas preenchidos). Linhas vazias nao sao enviadas, para que o
+    // save de dias uteis isolado e os saves parciais persistam.
+    const colaboradores = rhData.flatMap((row) => {
+      const edit = edits.get(row.employeeId);
+      const custoStr = (edit?.custoTotalMes ?? row.custoTotalMes ?? '').trim();
+      const faltasRaw = edit?.faltas ?? (row.faltas !== null ? String(row.faltas) : '');
+      const faltasStr = faltasRaw.trim();
+      const faltasNum = Number.parseInt(faltasStr, 10);
+      const temCusto = custoStr !== '';
+      const temFaltas = faltasStr !== '' && Number.isFinite(faltasNum);
+      if (!temCusto && !temFaltas) {
+        return [];
+      }
+      const payload: { employeeId: number; custoTotalMes?: string; faltas?: number } = {
+        employeeId: row.employeeId,
+      };
+      if (temCusto) {
+        payload.custoTotalMes = custoStr;
+      }
+      if (temFaltas) {
+        payload.faltas = faltasNum;
+      }
+      return [payload];
+    });
+
+    const temDias = diasUteis.trim() !== '';
+    if (!temDias && colaboradores.length === 0) {
       return;
     }
+
     setSaving(true);
     try {
-      const du = Number.parseInt(diasUteis, 10);
-      if (!Number.isFinite(du) || du < 1 || du > 31) {
-        setToast('Os dias úteis devem estar entre 1 e 31.');
-        return;
+      let du: number | undefined;
+      if (temDias) {
+        du = Number.parseInt(diasUteis, 10);
+        if (!Number.isFinite(du) || du < 1 || du > 31) {
+          setToast('Os dias úteis devem estar entre 1 e 31.');
+          return;
+        }
       }
-
-      const colaboradores = rhData.map((row) => {
-        const edit = edits.get(row.employeeId);
-        return {
-          employeeId: row.employeeId,
-          custoTotalMes: edit?.custoTotalMes ?? row.custoTotalMes ?? '0',
-          faltas: Number.parseInt(edit?.faltas ?? String(row.faltas ?? 0), 10),
-        };
-      });
 
       const result = await actions.saveMonthlyRHData({
         companyId,
         mes,
-        diasUteis: du,
-        colaboradores,
+        ...(du !== undefined ? { diasUteis: du } : {}),
+        ...(colaboradores.length > 0 ? { colaboradores } : {}),
       });
 
       if (result.ok) {
@@ -366,7 +388,7 @@ export function DadosMensaisClient(props: DadosMensaisClientProps): JSX.Element 
     } finally {
       setSaving(false);
     }
-  }, [companyId, mes, diasUteis, rhData, edits, isDirty, fetchData, actions]);
+  }, [companyId, mes, diasUteis, rhData, edits, fetchData, actions]);
 
   // -------------------------------------------------------------------
   // Desbloquear mes (variant='super_admin' apenas — §14.17)

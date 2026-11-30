@@ -121,7 +121,10 @@ export async function updatePerformanceDataCalculo(
 }
 
 /**
- * Atualiza APENAS os campos de entrada do RH: `custoTotalMes` e `faltas`.
+ * Atualiza os campos de entrada do RH presentes no `patch`: `custoTotalMes`
+ * e/ou `faltas`. Cada campo e gravado apenas quando informado (ME-1.28 —
+ * persistencia parcial): um patch so com `custoTotalMes` preserva `faltas`
+ * ja gravado, e vice-versa. Patch vazio e no-op (retorna 0 sem UPDATE).
  * Nao toca em `diasUteis` (fonte canonica em `companyMonthlyData` — §4.3;
  * o campo homonimo desta tabela nao e gravado nem lido pelo motor) nem em
  * `assiduidade`/`indiceDesempenho`/`calculadoEm` (campos do motor mensal,
@@ -140,11 +143,21 @@ export async function updatePerformanceDataInputRH(
   companyId: number,
   employeeId: number,
   mes: string,
-  patch: { custoTotalMes: string; faltas: number },
+  patch: { custoTotalMes?: string; faltas?: number },
 ): Promise<number> {
+  const set: Partial<Pick<NewPerformanceData, 'custoTotalMes' | 'faltas'>> = {};
+  if (patch.custoTotalMes !== undefined) {
+    set.custoTotalMes = patch.custoTotalMes;
+  }
+  if (patch.faltas !== undefined) {
+    set.faltas = patch.faltas;
+  }
+  if (Object.keys(set).length === 0) {
+    return 0;
+  }
   const [result] = await db
     .update(performanceData)
-    .set({ custoTotalMes: patch.custoTotalMes, faltas: patch.faltas })
+    .set(set)
     .where(
       and(
         eq(performanceData.companyId, companyId),

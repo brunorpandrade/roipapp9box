@@ -110,6 +110,7 @@ const CNPJ_SAVE_LIDER = '10000000000706';
 const CNPJ_SAVE_LIDER_S080 = '10000000000707';
 const CNPJ_LEADERS_STATUS = '10000000000708';
 const CNPJ_PENDENT_LEADERS = '10000000000709';
+const CNPJ_SAVE_RH_PARCIAL = '10000000000720';
 
 let client: RoipDbClient;
 const createdCompanyIds: number[] = [];
@@ -963,6 +964,94 @@ describe('monthlyData.saveMonthlyRHData — success e validacoes canonicas', () 
         colaboradores: [{ employeeId: otherEmp, custoTotalMes: '5000.00', faltas: 0 }],
       }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
+});
+
+// ============================================================
+// 4b) saveMonthlyRHData — persistencia parcial e opcao B (ME-1.28)
+// ============================================================
+
+describe('monthlyData.saveMonthlyRHData — parcial e opcao B (ME-1.28)', () => {
+  let companyId: number;
+  let empRH: number;
+  let empA: number;
+
+  beforeAll(async () => {
+    companyId = await createCompany(CNPJ_SAVE_RH_PARCIAL);
+    empRH = await createEmployee(companyId, { name: 'RH P', isRH: true });
+    empA = await createEmployee(companyId, { name: 'Parcial A' });
+  });
+
+  it('grava apenas diasUteis (sem colaboradores) -> colaboradoresGravados=0', async () => {
+    const { factory, ctx } = bindRouter();
+    const bearer = await tokenPlatform('rh', empRH, companyId);
+    const caller = factory(ctx(bearer));
+    const result: SaveMonthlyDataResult = await caller.saveMonthlyRHData({
+      companyId,
+      mes: '2024-10',
+      diasUteis: 21,
+    });
+    expect(result.ok).toBe(true);
+    expect(result.colaboradoresGravados).toBe(0);
+  });
+
+  it('opcao B: colaborador so com custo, sem diasUteis -> grava e faltas=0', async () => {
+    const { factory, ctx } = bindRouter();
+    const bearer = await tokenPlatform('rh', empRH, companyId);
+    const caller = factory(ctx(bearer));
+    const result: SaveMonthlyDataResult = await caller.saveMonthlyRHData({
+      companyId,
+      mes: '2024-11',
+      colaboradores: [{ employeeId: empA, custoTotalMes: '7000.00' }],
+    });
+    expect(result.ok).toBe(true);
+    expect(result.colaboradoresGravados).toBe(1);
+    const form = (await caller.getMonthlyInputForm({
+      companyId,
+      mes: '2024-11',
+      aba: 'rh',
+    })) as Extract<MonthlyInputFormResult, { abaAtiva: 'rh' }>;
+    const a = form.colaboradores.find((c) => c.employeeId === empA)!;
+    expect(a.custoTotalMes).toBe('7000.00');
+    expect(a.faltas).toBe(0);
+  });
+
+  it('parcial incremental: faltas depois preserva o custo ja gravado', async () => {
+    const { factory, ctx } = bindRouter();
+    const bearer = await tokenPlatform('rh', empRH, companyId);
+    const caller = factory(ctx(bearer));
+    await caller.saveMonthlyRHData({
+      companyId,
+      mes: '2024-12',
+      colaboradores: [{ employeeId: empA, custoTotalMes: '8000.00' }],
+    });
+    await caller.saveMonthlyRHData({
+      companyId,
+      mes: '2024-12',
+      diasUteis: 22,
+      colaboradores: [{ employeeId: empA, faltas: 3 }],
+    });
+    const form = (await caller.getMonthlyInputForm({
+      companyId,
+      mes: '2024-12',
+      aba: 'rh',
+    })) as Extract<MonthlyInputFormResult, { abaAtiva: 'rh' }>;
+    const a = form.colaboradores.find((c) => c.employeeId === empA)!;
+    expect(a.custoTotalMes).toBe('8000.00');
+    expect(a.faltas).toBe(3);
+  });
+
+  it('opcao B ainda exige diasUteis quando ha faltas (novo mes) -> rejeita', async () => {
+    const { factory, ctx } = bindRouter();
+    const bearer = await tokenPlatform('rh', empRH, companyId);
+    const caller = factory(ctx(bearer));
+    await expect(
+      caller.saveMonthlyRHData({
+        companyId,
+        mes: '2025-01',
+        colaboradores: [{ employeeId: empA, faltas: 1 }],
+      }),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST', message: MSG_FALTA_DIAS_UTEIS });
   });
 });
 

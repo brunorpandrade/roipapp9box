@@ -159,11 +159,11 @@ export interface DadosMensaisClientActions {
   readonly saveMonthlyRHData: (input: {
     readonly companyId: number;
     readonly mes: string;
-    readonly diasUteis: number;
-    readonly colaboradores: ReadonlyArray<{
+    readonly diasUteis?: number;
+    readonly colaboradores?: ReadonlyArray<{
       readonly employeeId: number;
-      readonly custoTotalMes: string;
-      readonly faltas: number;
+      readonly custoTotalMes?: string;
+      readonly faltas?: number;
     }>;
   }) => Promise<DadosMensaisActionResult<SaveMonthlyDataResult>>;
   readonly getClosureStatus: (input: {
