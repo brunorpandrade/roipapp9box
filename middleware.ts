@@ -41,15 +41,30 @@
 
 import { NextResponse, type NextRequest } from 'next/server';
 
-import { verifyToken } from './src/server/auth/jwt';
+import {
+  PLATFORM_SESSION_TTL_SECONDS,
+  signPlatformToken,
+  verifyToken,
+  type VerifiedToken,
+} from './src/server/auth/jwt';
 import { findRouteRule, isPublicRoute } from './src/lib/routes/matrix';
 
 const SESSION_COOKIE = 'session';
 
 /**
- * Reemissao de `x-roip-session`: o adapter tRPC ja publica no response
- * do proprio `/api/trpc/*` (S013). Middleware Next NAO reemite (nao
- * conhece pwv, nao renova sliding). Esse contrato e do tRPC.
+ * Renovacao sliding 8h (§5.2) — ponto unico canonico (item 2.6 do
+ * roadmap). Toda request autenticada bem-sucedida que serve a rota
+ * (decisao `allow`, ou rota fora da matriz com token valido) reemite o
+ * JWT de plataforma com novo `exp` e regrava o cookie `session`, para
+ * que o usuario administrativo em uso ativo nunca seja deslogado durante
+ * o preenchimento. O middleware Next e o unico ponto que intercepta
+ * tanto a navegacao de rota quanto os POSTs de server action (RSC),
+ * cobrindo num so lugar as duas superficies por onde o usuario age, sem
+ * duplicar a renovacao em cada action. NAO reemite para o Super Admin
+ * (§5.1 — JWT sem `exp`, sessao persistente). NAO consulta banco:
+ * preserva `role`, `companyId` e `pwv` do token ja verificado e so
+ * estende `exp`; a barreira de credencial (§5.7) e de empresa inativa
+ * (§5.6) permanece no `authed` do tRPC nas mutations, que toca o banco.
  */
 export async function middleware(req: NextRequest): Promise<NextResponse> {
   const { pathname } = req.nextUrl;
@@ -82,14 +97,16 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
   const role = verification.token.claims.role;
 
   // 4) Rota fora da matriz mas com token valido: Next devolve 404 natural.
+  //    A request e autenticada e bem-sucedida — renova a janela (§5.2).
   if (rule === null) {
-    return NextResponse.next();
+    return slideSession(verification.token, NextResponse.next());
   }
   const decision = rule.byRole[role] ?? 'deny';
 
   switch (decision) {
     case 'allow':
-      return NextResponse.next();
+      // §5.2 — request autenticada bem-sucedida: renova a janela sliding.
+      return slideSession(verification.token, NextResponse.next());
     case 'deny':
       return rewriteToAccessDenied(req, rule.pattern, role);
     case 'redirect_super_admin':
@@ -97,6 +114,31 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
     case 'redirect_painel':
       return redirectToPanel(req, role);
   }
+}
+
+/**
+ * Renova a janela sliding 8h (§5.2, item 2.6). Reemite o JWT de
+ * plataforma com novo `exp` e regrava o cookie `session` na resposta que
+ * serve a rota. Super Admin (§5.1) nao tem `exp` — a resposta volta
+ * intacta. Nao consulta banco: estende a janela do token ja verificado
+ * preservando `role`, `companyId` e `pwv`. Flags do cookie identicos aos
+ * de `setSessionCookie` (serverSession.ts): httpOnly, sameSite lax,
+ * secure em producao, path global, maxAge 8h.
+ */
+async function slideSession(token: VerifiedToken, res: NextResponse): Promise<NextResponse> {
+  if (token.kind !== 'platform') {
+    return res;
+  }
+  const { role, userId, companyId, credentialVersion } = token.claims;
+  const renewed = await signPlatformToken({ userId, role, companyId, credentialVersion });
+  res.cookies.set(SESSION_COOKIE, renewed, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: PLATFORM_SESSION_TTL_SECONDS,
+  });
+  return res;
 }
 
 function redirectToLogin(req: NextRequest, from: string, expired: boolean): NextResponse {

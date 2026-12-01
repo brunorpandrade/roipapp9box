@@ -23,15 +23,21 @@
 // decisoes canonicas representativas por familia (S038). Testes literais
 // das mensagens canonicas vivem no unit test `accessDeniedMessages`.
 
-import { describe, expect, it, beforeAll } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
-import { signPlatformToken, signSuperAdminToken } from '../../src/server/auth/jwt';
+import {
+  PLATFORM_SESSION_TTL_SECONDS,
+  signPlatformToken,
+  signSuperAdminToken,
+  verifyToken,
+} from '../../src/server/auth/jwt';
 import { middleware } from '../../middleware';
 
 process.env.JWT_SECRET = 'test-secret-roip-me023-middleware-guard';
 
 const PWV = 'deadbeefdeadbeef';
+const SESSION_COOKIE_NAME = 'session';
 
 async function tokenFor(role: 'rh' | 'rh_lider' | 'clevel' | 'lider'): Promise<string> {
   return await signPlatformToken({
@@ -244,5 +250,80 @@ describe('middleware guard — matriz canonica §10 (ME-023)', () => {
   it('/rota-inexistente com token valido → next (Next devolve 404 natural)', async () => {
     const res = await middleware(makeRequest('/rota-inexistente', tokenRh));
     expect(isAllow(res)).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------
+// Renovacao sliding 8h (§5.2, item 2.6)
+// ---------------------------------------------------------------------
+//
+// Prova que a janela desliza: toda request autenticada bem-sucedida que
+// serve a rota regrava o cookie `session` com novo `exp`. Super Admin
+// (§5.1, sem `exp`) nunca reemite. Decisao `deny` nao renova (so a rota
+// efetivamente servida conta como request bem-sucedida). Tempo
+// controlado por `vi.useFakeTimers` — nunca sleep (mesmo padrao de
+// `auth-jwt.test.ts`).
+
+describe('middleware — renovacao sliding 8h (§5.2, item 2.6)', () => {
+  const T0_MS = Date.UTC(2026, 6, 1, 12, 0, 0);
+  const T10_MS = Date.UTC(2026, 6, 1, 12, 10, 0);
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('rota allow com token de plataforma renova a janela (novo exp > exp original)', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(T0_MS);
+    const original = await signPlatformToken({
+      userId: 1,
+      role: 'rh',
+      companyId: 1,
+      credentialVersion: PWV,
+    });
+    const originalVerified = await verifyToken(original);
+
+    // 10 minutos de atividade depois, o usuario toca uma rota permitida.
+    vi.setSystemTime(T10_MS);
+    const res = await middleware(makeRequest('/painel-rh', original));
+
+    const renewedCookie = res.cookies.get(SESSION_COOKIE_NAME);
+    expect(renewedCookie).toBeDefined();
+    if (renewedCookie === undefined) {
+      throw new Error('cookie session renovado deveria estar presente');
+    }
+    const renewedVerified = await verifyToken(renewedCookie.value);
+
+    if (!originalVerified.valid || originalVerified.token.kind !== 'platform') {
+      throw new Error('token original deveria ser platform valido');
+    }
+    if (!renewedVerified.valid || renewedVerified.token.kind !== 'platform') {
+      throw new Error('token renovado deveria ser platform valido');
+    }
+    expect(renewedVerified.token.claims.expiresAtEpochSeconds).toBeGreaterThan(
+      originalVerified.token.claims.expiresAtEpochSeconds,
+    );
+    const nowSec = Math.floor(T10_MS / 1000);
+    expect(renewedVerified.token.claims.expiresAtEpochSeconds).toBe(
+      nowSec + PLATFORM_SESSION_TTL_SECONDS,
+    );
+  });
+
+  it('rota allow com token de Super Admin NAO renova (§5.1 — sem exp)', async () => {
+    const token = await signSuperAdminToken({ superAdminId: 1, credentialVersion: PWV });
+    const res = await middleware(makeRequest('/super-admin', token));
+    expect(res.cookies.get(SESSION_COOKIE_NAME)).toBeUndefined();
+  });
+
+  it('rota deny com token de plataforma NAO renova (so a rota servida conta)', async () => {
+    const token = await signPlatformToken({
+      userId: 1,
+      role: 'rh',
+      companyId: 1,
+      credentialVersion: PWV,
+    });
+    const res = await middleware(makeRequest('/painel-clevel', token));
+    expect(res.headers.get('x-middleware-rewrite')).toContain('/access-denied');
+    expect(res.cookies.get(SESSION_COOKIE_NAME)).toBeUndefined();
   });
 });

@@ -256,12 +256,16 @@ const authed = t.middleware(async ({ ctx, next }) => {
       userId: token.claims.userId,
       companyId: token.claims.companyId,
     };
-    // Reemissao sliding 8h (§5.2): mesmo titular, mesma versao de
-    // credencial, novo `exp`. Feito para que TODA request autenticada
-    // bem-sucedida de perfil administrativo renove a janela (canonico). O
-    // adapter publica o token em `x-roip-session`. O Super Admin nao tem
-    // `exp` (§5.1), logo nao reemite.
-    ctx.reissuedToken.value = ctx.bearerToken;
+    // Renovacao sliding 8h (§5.2, item 2.6): feita no middleware Edge
+    // (`middleware.ts`, `slideSession`), ponto unico que intercepta a
+    // navegacao e os POSTs de server action e regrava o cookie `session`
+    // com novo `exp`. O `authed` NAO reemite aqui: a atribuicao antiga
+    // devolvia o proprio `ctx.bearerToken` (mesmo `exp`, janela nao
+    // deslizava) e o canal `x-roip-session` nao tem consumidor no fluxo
+    // administrativo (server actions + server components). O slot
+    // `reissuedToken` segue reservado para quem reemite credencial de
+    // fato — `auth.changePassword` (§5.7), que o preenche no proprio
+    // resolver.
   }
 
   return next({ ctx: { ...ctx, user } });
