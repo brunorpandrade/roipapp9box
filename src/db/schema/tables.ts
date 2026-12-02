@@ -1740,3 +1740,95 @@ export const externalProfileParticipants = mysqlTable(
     idxEppEmail: index('idx_epp_email').on(t.email, t.createdAt),
   }),
 );
+
+// ME-D3a — silo externo do Perfil Individual: tentativa de resposta do
+// participante externo. Isolamento B1: sem companyId, sem FK para o
+// tenant (companies/employees) e, seguindo o padrao da
+// externalProfileParticipants (ME-D2), sem FK alguma — a integridade
+// participantId e garantida na aplicacao (guard cruzado por token nos
+// endpoints do silo). Espelha o ciclo de vida de
+// individualProfileAssessments (em_andamento -> enviado | inconsistente)
+// sem o titular polimorfico e sem reteste: o participante externo refaz
+// por novo start (novo participante), nunca por nova tentativa. A
+// consolidar no Bloco 3.
+export const externalProfileAssessments = mysqlTable(
+  'externalProfileAssessments',
+  {
+    id: int('id').autoincrement().primaryKey(),
+    participantId: int('participantId').notNull(),
+    status: mysqlEnum('status', ['em_andamento', 'enviado', 'inconsistente'])
+      .notNull()
+      .default('em_andamento'),
+    blocoAtual: int('blocoAtual').notNull().default(1),
+    blocosCompletos: json('blocosCompletos'),
+    respostas: json('respostas'),
+    confiabilidadeNivel: mysqlEnum('confiabilidadeNivel', ['alta', 'moderada', 'baixa']),
+    ia_att: decimal('ia_att', { precision: 4, scale: 2 }),
+    ia_soc: decimal('ia_soc', { precision: 4, scale: 2 }),
+    ia_acq: decimal('ia_acq', { precision: 4, scale: 2 }),
+    ia_cons: decimal('ia_cons', { precision: 4, scale: 2 }),
+    ia_ext: decimal('ia_ext', { precision: 4, scale: 2 }),
+    enviadoEm: timestamp('enviadoEm'),
+    calculadoEm: timestamp('calculadoEm'),
+    createdAt: timestamp('createdAt').notNull().defaultNow(),
+    updatedAt: timestamp('updatedAt').notNull().defaultNow().onUpdateNow(),
+  },
+  (t) => ({
+    idxEpaParticipant: index('idx_epa_participant').on(t.participantId),
+    idxEpaStatus: index('idx_epa_status').on(t.status),
+  }),
+);
+
+// ME-D3a — silo externo do Perfil Individual: vetor de 24 dimensoes +
+// resultados interpretativos do motor deterministico, gerado no submit
+// consistente. Isolamento B1: sem companyId e sem FK (padrao do silo);
+// `externalAssessmentId` e `participantId` sao garantidos na aplicacao
+// pelo motor externo, que so insere com uma tentativa recem-lida. UNIQUE
+// logico por `externalAssessmentId` (1 score por tentativa externa). As
+// colunas de cache de IA (resumoJson/expandidoJson) ficam para a ME-D4
+// (PDF externo), por migracao aditiva.
+export const externalProfileScores = mysqlTable(
+  'externalProfileScores',
+  {
+    id: int('id').autoincrement().primaryKey(),
+    externalAssessmentId: int('externalAssessmentId').notNull(),
+    participantId: int('participantId').notNull(),
+    post_assert: decimal('post_assert', { precision: 5, scale: 2 }),
+    post_tarefas: decimal('post_tarefas', { precision: 5, scale: 2 }),
+    post_pessoas: decimal('post_pessoas', { precision: 5, scale: 2 }),
+    post_pressao: decimal('post_pressao', { precision: 5, scale: 2 }),
+    est_abert: decimal('est_abert', { precision: 5, scale: 2 }),
+    est_disc: decimal('est_disc', { precision: 5, scale: 2 }),
+    est_ext: decimal('est_ext', { precision: 5, scale: 2 }),
+    est_amab: decimal('est_amab', { precision: 5, scale: 2 }),
+    est_estab: decimal('est_estab', { precision: 5, scale: 2 }),
+    mot_maestria: decimal('mot_maestria', { precision: 5, scale: 2 }),
+    mot_lideranca: decimal('mot_lideranca', { precision: 5, scale: 2 }),
+    mot_autonomia: decimal('mot_autonomia', { precision: 5, scale: 2 }),
+    mot_seguranca: decimal('mot_seguranca', { precision: 5, scale: 2 }),
+    mot_proposito: decimal('mot_proposito', { precision: 5, scale: 2 }),
+    equ_autocons: decimal('equ_autocons', { precision: 5, scale: 2 }),
+    equ_autogest: decimal('equ_autogest', { precision: 5, scale: 2 }),
+    equ_leitura: decimal('equ_leitura', { precision: 5, scale: 2 }),
+    equ_influencia: decimal('equ_influencia', { precision: 5, scale: 2 }),
+    equ_indice: decimal('equ_indice', { precision: 5, scale: 2 }),
+    ass_sabed: decimal('ass_sabed', { precision: 5, scale: 2 }),
+    ass_coragem: decimal('ass_coragem', { precision: 5, scale: 2 }),
+    ass_humanid: decimal('ass_humanid', { precision: 5, scale: 2 }),
+    ass_justica: decimal('ass_justica', { precision: 5, scale: 2 }),
+    ass_temper: decimal('ass_temper', { precision: 5, scale: 2 }),
+    ass_transc: decimal('ass_transc', { precision: 5, scale: 2 }),
+    perfilComportamental: varchar('perfilComportamental', { length: 60 }),
+    vetorDominante: varchar('vetorDominante', { length: 30 }),
+    vetorSustentacao: varchar('vetorSustentacao', { length: 30 }),
+    vetorNegligenciado: varchar('vetorNegligenciado', { length: 30 }),
+    top3Assinatura: json('top3Assinatura'),
+    flags: json('flags'),
+    createdAt: timestamp('createdAt').notNull().defaultNow(),
+    updatedAt: timestamp('updatedAt').notNull().defaultNow().onUpdateNow(),
+  },
+  (t) => ({
+    uqEpsAssessment: uniqueIndex('uq_eps_assessment').on(t.externalAssessmentId),
+    idxEpsParticipant: index('idx_eps_participant').on(t.participantId),
+  }),
+);

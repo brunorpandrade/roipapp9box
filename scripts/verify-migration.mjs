@@ -56,9 +56,12 @@ const VALIDATE_DB = 'roip_validate';
 // companyId → companies, updatedBy → superAdmins).
 // ME-D2 (silo externo): +1 tabela `externalProfileParticipants` (55 → 56);
 // +6 colunas (696 → 702); FKs inalteradas (tabela sem FK — isolamento B1).
+// ME-D3a (silo externo, fluxo de resposta): +2 tabelas
+// `externalProfileAssessments` (16 col) e `externalProfileScores` (36 col)
+// (56 → 58); +52 colunas (702 → 754); FKs inalteradas (silo sem FK — B1).
 const EXPECTED = {
-  tables: 56,
-  columns: 702,
+  tables: 58,
+  columns: 754,
   fks: 110,
   departments: 19,
 };

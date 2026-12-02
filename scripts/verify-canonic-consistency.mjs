@@ -83,7 +83,9 @@ const FORBIDDEN_TERM_CLIMATE_AGGREGATION = ['climate', 'Aggregation', 'Engine'].
 const FORBIDDEN_TERM_FECHAMENTO_MANUAL_SRC = FORBIDDEN_TERM_FECHAMENTO_MANUAL;
 
 // ---------------------------------------------------------------------
-// Inventario nominal das 55 tabelas (DOC 01 §3 / schema real).
+// Inventario nominal das 58 tabelas (DOC 01 §3 / schema real).
+// ME-D3a acrescentou `externalProfileAssessments` e `externalProfileScores`
+// (silo externo do Perfil Individual, fluxo de resposta).
 // ME-fila6 D2 acrescentou os 2 formularios de desligamento.
 // ME-B2-01b Q1=D removeu `climateEngagementData` (cache aposentado —
 // agregados agora computados sob demanda pelo motor puro).
@@ -122,7 +124,9 @@ const CANONIC_TABLE_NAMES = new Set([
   'employeeTerminationEvents',
   'employees',
   'executiveReportCache',
+  'externalProfileAssessments',
   'externalProfileParticipants',
+  'externalProfileScores',
   'individualProfileAssessments',
   'individualProfilePlaceholders',
   'individualProfileScores',

@@ -366,10 +366,10 @@ function main() {
   console.log(`Schema TS: ${tsTables.size} tabelas`);
 
   // Nivel 1: contagem
-  if (sqlTables.size !== 56) {
+  if (sqlTables.size !== 58) {
     fail(
-      `Migration tem ${sqlTables.size} tabelas, esperado 56 ` +
-        `(ME-D2 — nova tabela externalProfileParticipants, silo externo).`,
+      `Migration tem ${sqlTables.size} tabelas, esperado 58 ` +
+        `(ME-D3a — externalProfileAssessments e externalProfileScores, silo externo).`,
     );
   }
   if (tsTables.size !== sqlTables.size) {
@@ -451,10 +451,13 @@ function main() {
   // 702 em ME-D2 — nova tabela `externalProfileParticipants` (silo
   // externo) com 6 colunas (id, nomeCompleto, email, consentVersion,
   // consentAceitoEm, createdAt).
-  if (totalSqlCols !== 702) {
+  // 754 em ME-D3a — silo externo, fluxo de resposta: +2 tabelas
+  // `externalProfileAssessments` (16 colunas) e `externalProfileScores`
+  // (36 colunas), total +52 colunas.
+  if (totalSqlCols !== 754) {
     console.log(
       `${YELLOW}AVISO:${RESET} migration tem ${totalSqlCols} colunas; ` +
-        `esperado 702 (ME-D2 — nova tabela externalProfileParticipants).`,
+        `esperado 754 (ME-D3a — externalProfileAssessments + externalProfileScores).`,
     );
   }
   // FKs: 111 em ME-B2-01a.1.1. 108 em ME-B2-01b Q1=D (removidas 3 FKs
@@ -474,7 +477,7 @@ function main() {
     process.exit(1);
   }
 
-  console.log(`\n${GREEN}OK${RESET} — schema conforme. Tabelas: 56/56; colunas: ${totalTsCols}.`);
+  console.log(`\n${GREEN}OK${RESET} — schema conforme. Tabelas: 58/58; colunas: ${totalTsCols}.`);
   process.exit(0);
 }
 
