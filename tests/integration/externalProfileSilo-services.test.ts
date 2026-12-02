@@ -21,8 +21,15 @@ import {
 import {
   deleteExternalProfileScoreById,
   getExternalProfileScoreByAssessment,
+  getExternalProfileScoreById,
   insertExternalProfileScore,
+  setExternalProfileExpandidoCache,
+  setExternalProfileResumoCache,
 } from '../../src/server/services/externalProfileScores';
+import {
+  createExternalParticipant,
+  getExternalProfileParticipantById,
+} from '../../src/server/services/externalProfileParticipants';
 
 const TEST_URL =
   process.env.DATABASE_URL_TEST ?? 'mysql://root:roip_local_root@127.0.0.1:3306/roip_test';
@@ -134,8 +141,34 @@ describe('silo externo — service externalProfileScores', () => {
     expect(score).toBeDefined();
     expect(score!.participantId).toBe(pid);
 
+    // ME-D4a: cache de IA com guarda IS NULL (grava uma vez).
+    const n1 = await setExternalProfileResumoCache(client.db, id, { s: 'resumo' }, NOW_FIXO);
+    expect(n1).toBe(1);
+    const n2 = await setExternalProfileResumoCache(client.db, id, { s: 'outro' }, NOW_FIXO);
+    expect(n2).toBe(0);
+    const nExp = await setExternalProfileExpandidoCache(client.db, id, { s: 'exp' }, NOW_FIXO);
+    expect(nExp).toBe(1);
+    const porId = await getExternalProfileScoreById(client.db, id);
+    expect(porId!.resumoJson).not.toBeNull();
+    expect(porId!.expandidoJson).not.toBeNull();
+
     const nDel = await deleteExternalProfileScoreById(client.db, id);
     expect(nDel).toBe(1);
     expect(await getExternalProfileScoreByAssessment(client.db, 999000 + pid)).toBeUndefined();
+  });
+});
+
+describe('silo externo — participante por id', () => {
+  it('createExternalParticipant -> getExternalProfileParticipantById', async () => {
+    const id = await createExternalParticipant(client.db, {
+      nomeCompleto: 'Fulano Externo',
+      email: 'svc-part@externo.local',
+      consentVersion: '1.0',
+      consentAceitoEm: NOW_FIXO,
+    });
+    createdParticipantIds.push(id);
+    const row = await getExternalProfileParticipantById(client.db, id);
+    expect(row!.nomeCompleto).toBe('Fulano Externo');
+    expect(await getExternalProfileParticipantById(client.db, 999999)).toBeUndefined();
   });
 });

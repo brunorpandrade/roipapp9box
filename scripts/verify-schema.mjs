@@ -454,10 +454,13 @@ function main() {
   // 754 em ME-D3a — silo externo, fluxo de resposta: +2 tabelas
   // `externalProfileAssessments` (16 colunas) e `externalProfileScores`
   // (36 colunas), total +52 colunas.
-  if (totalSqlCols !== 754) {
+  // 758 em ME-D4a — cache de IA no silo externo: +4 colunas em
+  // `externalProfileScores` (resumoJson, expandidoJson, resumoGeradoEm,
+  // expandidoGeradoEm).
+  if (totalSqlCols !== 758) {
     console.log(
       `${YELLOW}AVISO:${RESET} migration tem ${totalSqlCols} colunas; ` +
-        `esperado 754 (ME-D3a — externalProfileAssessments + externalProfileScores).`,
+        `esperado 758 (ME-D4a — cache de IA em externalProfileScores).`,
     );
   }
   // FKs: 111 em ME-B2-01a.1.1. 108 em ME-B2-01b Q1=D (removidas 3 FKs

@@ -31,6 +31,7 @@ import {
   MSG_MISSING_TOKEN,
   MSG_UNEXPECTED,
   getDbClient,
+  getExternalReportFactory,
   getExternalSubmitEngine,
   getNowFn,
   todosOs10BlocosConcluidos,
@@ -99,6 +100,15 @@ export async function POST(req: Request): Promise<NextResponse> {
 
     const engine = getExternalSubmitEngine();
     const result = await engine.runExternalAssessment(db, assessmentId, now);
+
+    // Consistente: dispara a geracao dos textos de IA fire-and-forget
+    // (uma vez; cache imutavel). O submit nunca espera nem falha por
+    // causa da IA. Em caso de falha, o cache fica NULL e a regeneracao
+    // futura (ME-D4b, no download) resolve.
+    if (result.motivo === 'consistente') {
+      const reportFacade = getExternalReportFactory()(db);
+      void reportFacade.triggerExternalProfileReport(assessmentId);
+    }
 
     const body200: SubmitExternalSuccess = {
       participantId: result.participantId,

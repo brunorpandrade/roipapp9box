@@ -1824,6 +1824,13 @@ export const externalProfileScores = mysqlTable(
     vetorNegligenciado: varchar('vetorNegligenciado', { length: 30 }),
     top3Assinatura: json('top3Assinatura'),
     flags: json('flags'),
+    // ME-D4a — cache dos textos de IA (gerados uma vez; PDF regenerado
+    // sob demanda a partir deste cache, sem armazenar o binario). Setters
+    // com guarda IS NULL, espelhando individualProfileScores.
+    resumoJson: json('resumoJson'),
+    expandidoJson: json('expandidoJson'),
+    resumoGeradoEm: timestamp('resumoGeradoEm'),
+    expandidoGeradoEm: timestamp('expandidoGeradoEm'),
     createdAt: timestamp('createdAt').notNull().defaultNow(),
     updatedAt: timestamp('updatedAt').notNull().defaultNow().onUpdateNow(),
   },

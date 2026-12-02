@@ -21,7 +21,7 @@
 //   `./route.ts`.
 // - `__set*` consumidos pelo teste de integracao do submit externo.
 
-import { createDbClient, type RoipDbClient } from '../../../../../db/client';
+import { createDbClient, type RoipDatabase, type RoipDbClient } from '../../../../../db/client';
 import { resolveDatabaseUrl } from '../../../../../lib/db/resolveDatabaseUrl';
 import {
   itemKey,
@@ -33,6 +33,10 @@ import {
   type ExternalProfileEngineFacade,
   type ExternalProfileEngineMotivo,
 } from '../../../../../server/services/externalProfileEngine';
+import {
+  createDefaultExternalProfileReport,
+  type ExternalProfileReportFacade,
+} from '../../../../../server/services/externalProfileAI';
 
 // Mensagens canonicas.
 export const MSG_MISSING_TOKEN = 'Sessão ausente.';
@@ -100,6 +104,24 @@ export function getExternalSubmitEngine(): ExternalProfileEngineFacade {
 /** Hook interno para testes. `null` restaura o motor default. */
 export function __setExternalSubmitEngine(next: ExternalProfileEngineFacade | null): void {
   engine = next ?? DEFAULT_EXTERNAL_PROFILE_ENGINE;
+}
+
+// Factory da Facade de geracao de textos de IA (DI, espelha o
+// `reportGenerationFactory` interno). Resolve a Facade por request com o
+// `db` corrente. Default: motor real (fire-and-forget). Testes injetam
+// um factory que devolve spy/no-op.
+let reportFactory: (db: RoipDatabase) => ExternalProfileReportFacade =
+  createDefaultExternalProfileReport;
+
+export function getExternalReportFactory(): (db: RoipDatabase) => ExternalProfileReportFacade {
+  return reportFactory;
+}
+
+/** Hook interno para testes. `null` restaura o factory default. */
+export function __setExternalReportFactory(
+  next: ((db: RoipDatabase) => ExternalProfileReportFacade) | null,
+): void {
+  reportFactory = next ?? createDefaultExternalProfileReport;
 }
 
 /** Corpo canonico 200 do submit externo. */

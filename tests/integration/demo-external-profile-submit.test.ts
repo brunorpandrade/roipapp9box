@@ -22,6 +22,7 @@ import { itemKey, NUM_ITENS_TOTAL } from '../../src/server/services/individualPr
 import type { ExternalProfileEngineResult } from '../../src/server/services/externalProfileEngine';
 import { POST as submitPOST } from '../../src/app/api/demo/perfil-individual/submit/route';
 import {
+  __setExternalReportFactory,
   __setExternalSubmitDbClient,
   __setExternalSubmitEngine,
   __setExternalSubmitNow,
@@ -43,16 +44,22 @@ const NOW_FIXO = new Date('2026-12-02T10:00:00Z');
 let client: RoipDbClient;
 const createdParticipantIds: number[] = [];
 
+// Spy do gatilho de IA: evita chamar a IA real no submit consistente e
+// permite afirmar que o disparo acontece com o assessmentId correto.
+const reportSpy = vi.fn().mockResolvedValue(undefined);
+
 beforeAll(async () => {
   client = createDbClient(TEST_URL);
   __setExternalSubmitDbClient(client);
   __setExternalSubmitNow(() => NOW_FIXO);
+  __setExternalReportFactory(() => ({ triggerExternalProfileReport: reportSpy }));
 });
 
 afterAll(async () => {
   __setExternalSubmitDbClient(null);
   __setExternalSubmitNow(null);
   __setExternalSubmitEngine(null);
+  __setExternalReportFactory(null);
   if (!client) return;
   if (createdParticipantIds.length > 0) {
     await client.db
@@ -196,6 +203,9 @@ describe('POST /api/demo/perfil-individual/submit — fluxo consistente', () => 
     expect(score!.participantId).toBe(pid);
     expect(score!.post_assert).not.toBeNull();
     expect(score!.equ_indice).not.toBeNull();
+
+    // ME-D4a: o submit consistente dispara a geracao dos textos de IA.
+    expect(reportSpy).toHaveBeenCalledWith(aid);
   });
 
   it('resubmit da mesma tentativa -> 409', async () => {

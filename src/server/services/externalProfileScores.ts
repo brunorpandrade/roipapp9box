@@ -13,7 +13,7 @@
 // - `deleteExternalProfileScoreById` consumido pelo teardown dos testes.
 // RV-12: 100% Drizzle tipado. RV-14: 1 statement por linha, 100 colunas.
 
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 
 import type { RoipDatabase } from '../../db/client';
 import { externalProfileScores } from '../../db/schema/tables';
@@ -52,6 +52,56 @@ export async function getExternalProfileScoreByAssessment(
     .where(eq(externalProfileScores.externalAssessmentId, externalAssessmentId))
     .limit(1);
   return rows[0];
+}
+
+/**
+ * Busca um score externo pelo `id`. Consumido pelo motor de IA externo
+ * (leitura + checagem do cache) e pelo download do PDF (ME-D4b). Retorna
+ * `undefined` se nao existir.
+ */
+export async function getExternalProfileScoreById(db: RoipDatabase, id: number) {
+  const rows = await db
+    .select()
+    .from(externalProfileScores)
+    .where(eq(externalProfileScores.id, id))
+    .limit(1);
+  return rows[0];
+}
+
+/**
+ * Grava o cache do texto de IA Resumo com guarda de imutabilidade
+ * (IS NULL): a primeira geracao persiste, as seguintes nao sobrescrevem.
+ * Espelha `setIndividualProfileResumoCache`. Retorna linhas afetadas
+ * (1 na primeira geracao; 0 nas seguintes ou em race perdida).
+ */
+export async function setExternalProfileResumoCache(
+  db: RoipDatabase,
+  id: number,
+  resumoJson: unknown,
+  resumoGeradoEm: Date,
+): Promise<number> {
+  const [result] = await db
+    .update(externalProfileScores)
+    .set({ resumoJson, resumoGeradoEm })
+    .where(and(eq(externalProfileScores.id, id), isNull(externalProfileScores.resumoJson)));
+  return result.affectedRows;
+}
+
+/**
+ * Grava o cache do texto de IA Expandido com a mesma guarda de
+ * imutabilidade sobre `expandidoJson`. Retorna linhas afetadas.
+ */
+export async function setExternalProfileExpandidoCache(
+  db: RoipDatabase,
+  id: number,
+  expandidoJson: unknown,
+  expandidoGeradoEm: Date,
+): Promise<number> {
+  const [result] = await db
+    .update(externalProfileScores)
+    .set({ expandidoJson, expandidoGeradoEm })
+    .where(and(eq(externalProfileScores.id, id), isNull(externalProfileScores.expandidoJson)));
+  return result.affectedRows;
 }
 
 /**

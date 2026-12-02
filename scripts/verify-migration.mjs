@@ -59,9 +59,12 @@ const VALIDATE_DB = 'roip_validate';
 // ME-D3a (silo externo, fluxo de resposta): +2 tabelas
 // `externalProfileAssessments` (16 col) e `externalProfileScores` (36 col)
 // (56 → 58); +52 colunas (702 → 754); FKs inalteradas (silo sem FK — B1).
+// ME-D4a (cache de IA do silo externo): +4 colunas em
+// `externalProfileScores` (resumoJson, expandidoJson, resumoGeradoEm,
+// expandidoGeradoEm) (754 → 758); tabelas e FKs inalteradas.
 const EXPECTED = {
   tables: 58,
-  columns: 754,
+  columns: 758,
   fks: 110,
   departments: 19,
 };
