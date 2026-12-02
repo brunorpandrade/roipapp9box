@@ -42,6 +42,7 @@ import {
   LifeBuoy,
   LogOut,
   Network,
+  Presentation,
   RefreshCw,
   Shield,
   Unlock,
@@ -80,6 +81,11 @@ export const MENU_ITEM_LABELS = [
   'Relatórios e exportações',
   'Onboarding de líderes',
   'Instrumentos',
+  // EMENDA CANONICA ME-D1 (Opcao A): item acrescentado a §2.7 fora do
+  // canonico vigente (feature Demonstracoes / Perfil Individual externo),
+  // a consolidar no Bloco 3. Precedente CC039 + ME-057b. Total 27 → 28
+  // sem alterar mapeamentos preexistentes.
+  'Demonstrações',
   'Suporte e logs (placeholder Fase 1)',
   'Alterar senha',
   'Meus dados',
@@ -114,6 +120,7 @@ export const LUCIDE_ICON_BY_MENU_ITEM: Record<MenuItemLabel, LucideIcon> = {
   'Relatórios e exportações': FileBarChart,
   'Onboarding de líderes': GraduationCap,
   Instrumentos: ClipboardList,
+  Demonstrações: Presentation,
   'Suporte e logs (placeholder Fase 1)': LifeBuoy,
   'Alterar senha': KeyRound,
   'Meus dados': UserCircle,

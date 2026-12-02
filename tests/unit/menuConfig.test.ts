@@ -45,7 +45,7 @@ function summarizeAll(
 // -----------------------------------------------------------------------
 
 describe('MENU_CONFIG_BY_PROFILE — composicao canonica DOC 05 §3.1-§3.10', () => {
-  it('§3.1 super_admin_global — 11 itens bit-exact (ME-082: sem Empresas apos Onda 1e)', () => {
+  it('§3.1 super_admin_global — 12 itens bit-exact (+ ME-D1 Demonstracoes)', () => {
     const config = MENU_CONFIG_BY_PROFILE.super_admin_global;
     expect(config).not.toBeNull();
     // ME-082 patch canonico: item ITEM_EMPRESAS foi removido de
@@ -56,6 +56,8 @@ describe('MENU_CONFIG_BY_PROFILE — composicao canonica DOC 05 §3.1-§3.10', (
     expect(summarizeAll(config as MenuConfig)).toEqual([
       ['Painel', '/super-admin'],
       ['Instrumentos', '/super-admin/instrumentos'],
+      // EMENDA CANONICA ME-D1 (Opcao A): item Demonstracoes acrescentado.
+      ['Demonstrações', '/super-admin/demonstracoes'],
       ['Suporte e logs (placeholder Fase 1)', '/super-admin/suporte-logs'],
       ['Logs administrativos', '/super-admin/logs'],
       ['Gestão de ciclos', '/cycle-management'],

@@ -261,6 +261,20 @@ export const MSG_EMPRESA_CADASTRO: AccessDeniedMessage = {
 };
 
 /**
+ * EMENDA CANONICA ME-D1 (Opcao A) — `/super-admin/demonstracoes`. Secao
+ * Demonstracoes exclusiva do Super Admin (feature Perfil Individual
+ * externo). Mensagem derivada do template §8.1 conforme §9.17 (toda rota
+ * administrativa nova declara sua mensagem canonica). A consolidar no
+ * Bloco 3.
+ */
+export const MSG_DEMONSTRACOES: AccessDeniedMessage = {
+  key: '/super-admin/demonstracoes',
+  message:
+    'Você não tem permissão para acessar Demonstrações. Este espaço é restrito ao Super Admin. Se acredita que isso é um erro, contate o Super Admin.',
+  canonicalRef: 'DOC 02 §9.17 (emenda ME-D1)',
+};
+
+/**
  * Fallback canonico usado quando o middleware nao encontra `?rota=` na
  * URL ou o valor nao corresponde a nenhuma chave conhecida — evita
  * pagina em branco. Texto e uma redacao generica do template §8.1 com
@@ -300,6 +314,7 @@ export const ACCESS_DENIED_MESSAGES: Readonly<Record<string, AccessDeniedMessage
   [MSG_COLABORADOR_NOVO.key]: MSG_COLABORADOR_NOVO,
   [MSG_CLEVEL_CADASTRO.key]: MSG_CLEVEL_CADASTRO,
   [MSG_EMPRESA_CADASTRO.key]: MSG_EMPRESA_CADASTRO,
+  [MSG_DEMONSTRACOES.key]: MSG_DEMONSTRACOES,
   [MSG_FALLBACK.key]: MSG_FALLBACK,
 };
 

@@ -181,6 +181,16 @@ const MENU_SUPER_ADMIN_GLOBAL: MenuConfig = [
     iconKey: 'Instrumentos',
   },
   {
+    // EMENDA CANONICA ME-D1 (Opcao A): secao Demonstracoes — catalogo dos
+    // instrumentos aplicaveis a pessoas externas (Perfil Individual
+    // externo). Acrescimo a §2.7/§3.1 fora do canonico vigente, a
+    // consolidar no Bloco 3. Precedente CC039 + ME-057b.
+    type: 'link',
+    label: 'Demonstrações',
+    href: '/super-admin/demonstracoes',
+    iconKey: 'Demonstrações',
+  },
+  {
     // ME-080d Onda 1a — D8: prefetch: false (rota placeholder Fase 1).
     type: 'link',
     label: 'Suporte e logs (placeholder Fase 1)',

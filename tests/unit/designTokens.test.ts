@@ -42,9 +42,9 @@ import {
 import { SPACING } from '../../src/lib/design-tokens/spacing';
 import { TYPOGRAPHY } from '../../src/lib/design-tokens/typography';
 
-describe('MENU_ITEM_LABELS — 27 itens canonicos §2.7 (pos-CC039 + ME-057b + ME-080b D3.1)', () => {
-  it('contem exatamente 27 entradas', () => {
-    expect(MENU_ITEM_LABELS).toHaveLength(27);
+describe('MENU_ITEM_LABELS — 28 itens canonicos §2.7 (+ emenda ME-D1)', () => {
+  it('contem exatamente 28 entradas', () => {
+    expect(MENU_ITEM_LABELS).toHaveLength(28);
   });
 
   it('preserva ordem canonica bit-exact §2.7 (pos-CC039 + ME-057b + ME-080b D3.1)', () => {
@@ -72,6 +72,7 @@ describe('MENU_ITEM_LABELS — 27 itens canonicos §2.7 (pos-CC039 + ME-057b + M
       'Relatórios e exportações',
       'Onboarding de líderes',
       'Instrumentos',
+      'Demonstrações',
       'Suporte e logs (placeholder Fase 1)',
       'Alterar senha',
       'Meus dados',
@@ -86,9 +87,9 @@ describe('MENU_ITEM_LABELS — 27 itens canonicos §2.7 (pos-CC039 + ME-057b + M
 });
 
 describe('LUCIDE_ICON_BY_MENU_ITEM — mapeamento S466A + CC039 + ME-057b + ME-080b D3.1', () => {
-  it('cobre todos os 27 itens canonicos', () => {
+  it('cobre todos os 28 itens canonicos', () => {
     const keys = Object.keys(LUCIDE_ICON_BY_MENU_ITEM) as MenuItemLabel[];
-    expect(keys).toHaveLength(27);
+    expect(keys).toHaveLength(28);
     for (const label of MENU_ITEM_LABELS) {
       expect(LUCIDE_ICON_BY_MENU_ITEM[label]).toBeDefined();
     }

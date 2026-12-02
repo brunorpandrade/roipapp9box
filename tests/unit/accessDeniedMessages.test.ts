@@ -19,6 +19,7 @@ import {
   MSG_COLABORADOR_NOVO,
   MSG_CYCLE_MANAGEMENT,
   MSG_DASHBOARD_INDIVIDUAL_CLEVEL,
+  MSG_DEMONSTRACOES,
   MSG_EMPRESA_CADASTRO,
   MSG_FALLBACK,
   MSG_FATURAMENTO_MENSAL,
@@ -48,6 +49,15 @@ describe('accessDeniedMessages — literais canonicas (ME-023)', () => {
       'Você não tem permissão para acessar Painel Super Admin. Este espaço é restrito ao Super Admin. Se acredita que isso é um erro, contate o Super Admin.',
     );
     expect(MSG_SUPER_ADMIN.canonicalRef).toBe('DOC 02 §9.1');
+  });
+
+  it('§9.17 /super-admin/demonstracoes (emenda ME-D1)', () => {
+    expect(MSG_DEMONSTRACOES.key).toBe('/super-admin/demonstracoes');
+    expect(MSG_DEMONSTRACOES.message).toBe(
+      'Você não tem permissão para acessar Demonstrações. Este espaço é restrito ao Super Admin. Se acredita que isso é um erro, contate o Super Admin.',
+    );
+    expect(ACCESS_DENIED_MESSAGES['/super-admin/demonstracoes']).toBe(MSG_DEMONSTRACOES);
+    expect(resolveAccessDeniedMessage('/super-admin/demonstracoes')).toBe(MSG_DEMONSTRACOES);
   });
 
   it('§9.2 /painel-rh', () => {
@@ -176,8 +186,8 @@ describe('accessDeniedMessages — literais canonicas (ME-023)', () => {
   });
 
   // Registro consolidado ----------------------------------------------
-  it('ACCESS_DENIED_MESSAGES indexa 21 chaves distintas (17 §9-§11.5 + 3 S039 + fallback)', () => {
-    expect(Object.keys(ACCESS_DENIED_MESSAGES).length).toBe(21);
+  it('ACCESS_DENIED_MESSAGES indexa 22 chaves (17 §9-§11.5 + 3 S039 + fallback + 1 emenda ME-D1)', () => {
+    expect(Object.keys(ACCESS_DENIED_MESSAGES).length).toBe(22);
   });
 
   // Resolver -----------------------------------------------------------
