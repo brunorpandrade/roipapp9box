@@ -12,7 +12,7 @@
 
 import { useState, type CSSProperties, type JSX } from 'react';
 
-import { COLORS } from '../../lib/design-tokens/colors';
+import { ExternalPerfilIndividualResponder } from './ExternalPerfilIndividualResponder';
 
 const NAVY = '#1F3A5F';
 const TEAL = '#14B8A6';
@@ -22,11 +22,10 @@ const TEXT_MUTED = '#6B7280';
 const TEXT_SOFT = '#9CA3AF';
 const DANGER_BG = '#FEE2E2';
 const DANGER_TX = '#991B1B';
-const OK = COLORS.semantic.success;
 
 const START_ENDPOINT = '/api/demo/perfil-individual/start';
 
-type Phase = 'form' | 'loading' | 'done';
+type Phase = 'form' | 'loading' | 'responder';
 
 export function PerfilIndividualEntradaClient(): JSX.Element {
   const [nome, setNome] = useState<string>('');
@@ -35,6 +34,7 @@ export function PerfilIndividualEntradaClient(): JSX.Element {
   const [phase, setPhase] = useState<Phase>('form');
   const [erro, setErro] = useState<string | null>(null);
   const [nomeConfirmado, setNomeConfirmado] = useState<string>('');
+  const [externalToken, setExternalToken] = useState<string>('');
 
   const podeEnviar = nome.trim().length >= 2 && email.trim().length >= 3 && consent;
 
@@ -57,13 +57,34 @@ export function PerfilIndividualEntradaClient(): JSX.Element {
         setPhase('form');
         return;
       }
-      const data = (await resp.json()) as { participant: { nomeCompleto: string } };
+      const data = (await resp.json()) as {
+        participant: { nomeCompleto: string };
+        externalToken: string;
+      };
       setNomeConfirmado(data.participant.nomeCompleto);
-      setPhase('done');
+      setExternalToken(data.externalToken);
+      setPhase('responder');
     } catch {
       setErro('Sem conexao. Verifique sua internet.');
       setPhase('form');
     }
+  }
+
+  function refazer(): void {
+    setExternalToken('');
+    setConsent(false);
+    setErro(null);
+    setPhase('form');
+  }
+
+  if (phase === 'responder' && externalToken.length > 0) {
+    return (
+      <ExternalPerfilIndividualResponder
+        externalToken={externalToken}
+        primeiroNome={nomeConfirmado.split(' ')[0] ?? nomeConfirmado}
+        onRefazer={refazer}
+      />
+    );
   }
 
   return (
@@ -75,66 +96,55 @@ export function PerfilIndividualEntradaClient(): JSX.Element {
         </div>
         <div style={submarcaStyle}>Perfil Individual</div>
 
-        {phase === 'done' ? (
-          <div style={doneStyle}>
-            <div style={doneTituloStyle}>Pronto, {nomeConfirmado.split(' ')[0]}!</div>
-            <p style={doneTextoStyle}>
-              Recebemos seus dados. Em instantes seu teste estara disponivel por aqui.
-            </p>
-          </div>
-        ) : (
-          <>
-            {erro !== null && <div style={erroStyle}>{erro}</div>}
-            <div style={fieldStyle}>
-              <label style={labelStyle}>Nome completo</label>
-              <input
-                style={inputStyle}
-                type="text"
-                value={nome}
-                placeholder="Seu nome completo"
-                disabled={phase === 'loading'}
-                onChange={(e) => setNome(e.target.value)}
-              />
-            </div>
-            <div style={fieldStyle}>
-              <label style={labelStyle}>E-mail</label>
-              <input
-                style={inputStyle}
-                type="email"
-                value={email}
-                placeholder="voce@exemplo.com"
-                disabled={phase === 'loading'}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-            <label style={consentStyle}>
-              <input
-                type="checkbox"
-                checked={consent}
-                disabled={phase === 'loading'}
-                onChange={(e) => setConsent(e.target.checked)}
-              />
-              <span style={consentTextoStyle}>
-                Autorizo o tratamento dos meus dados pessoais (nome e e-mail) e das respostas deste
-                instrumento para gerar e disponibilizar o meu resultado, conforme a LGPD.
-              </span>
-            </label>
-            <button
-              style={{
-                ...botaoStyle,
-                opacity: podeEnviar && phase !== 'loading' ? 1 : 0.5,
-                cursor: podeEnviar && phase !== 'loading' ? 'pointer' : 'default',
-              }}
-              disabled={!podeEnviar || phase === 'loading'}
-              onClick={() => {
-                void enviar();
-              }}
-            >
-              {phase === 'loading' ? 'Enviando…' : 'Iniciar o teste'}
-            </button>
-            <div style={rodapeStyle}>Acesso por convite · ROIPeople · Analytics Platform</div>
-          </>
-        )}
+        {erro !== null && <div style={erroStyle}>{erro}</div>}
+        <div style={fieldStyle}>
+          <label style={labelStyle}>Nome completo</label>
+          <input
+            style={inputStyle}
+            type="text"
+            value={nome}
+            placeholder="Seu nome completo"
+            disabled={phase === 'loading'}
+            onChange={(e) => setNome(e.target.value)}
+          />
+        </div>
+        <div style={fieldStyle}>
+          <label style={labelStyle}>E-mail</label>
+          <input
+            style={inputStyle}
+            type="email"
+            value={email}
+            placeholder="voce@exemplo.com"
+            disabled={phase === 'loading'}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
+        <label style={consentStyle}>
+          <input
+            type="checkbox"
+            checked={consent}
+            disabled={phase === 'loading'}
+            onChange={(e) => setConsent(e.target.checked)}
+          />
+          <span style={consentTextoStyle}>
+            Autorizo o tratamento dos meus dados pessoais (nome e e-mail) e das respostas deste
+            instrumento para gerar e disponibilizar o meu resultado, conforme a LGPD.
+          </span>
+        </label>
+        <button
+          style={{
+            ...botaoStyle,
+            opacity: podeEnviar && phase !== 'loading' ? 1 : 0.5,
+            cursor: podeEnviar && phase !== 'loading' ? 'pointer' : 'default',
+          }}
+          disabled={!podeEnviar || phase === 'loading'}
+          onClick={() => {
+            void enviar();
+          }}
+        >
+          {phase === 'loading' ? 'Enviando…' : 'Iniciar o teste'}
+        </button>
+        <div style={rodapeStyle}>Acesso por convite · ROIPeople · Analytics Platform</div>
       </div>
     </div>
   );
@@ -236,22 +246,4 @@ const erroStyle: CSSProperties = {
   padding: '9px 12px',
   borderRadius: 8,
   marginBottom: 14,
-};
-
-const doneStyle: CSSProperties = {
-  textAlign: 'center',
-  padding: '12px 4px 6px',
-};
-
-const doneTituloStyle: CSSProperties = {
-  fontSize: 18,
-  fontWeight: 700,
-  color: OK,
-  marginBottom: 8,
-};
-
-const doneTextoStyle: CSSProperties = {
-  fontSize: 13,
-  color: TEXT_MUTED,
-  lineHeight: 1.5,
 };

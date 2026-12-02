@@ -14,6 +14,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { closeDbClient, createDbClient, type RoipDbClient } from '../../src/db/client';
 import { externalProfileParticipants } from '../../src/db/schema';
 import { LGPD_TERM_VERSION } from '../../src/lib/env';
+import { verifyExternalProfileToken } from '../../src/server/auth/externalProfileToken';
 import { POST as startPOST } from '../../src/app/api/demo/perfil-individual/start/route';
 import {
   __setExternalProfileStartDbClient,
@@ -65,9 +66,20 @@ describe('POST /api/demo/perfil-individual/start (ME-D2)', () => {
       ),
     );
     expect(resp.status).toBe(201);
-    const data = (await resp.json()) as { participant: { id: number; nomeCompleto: string } };
+    const data = (await resp.json()) as {
+      participant: { id: number; nomeCompleto: string };
+      externalToken: string;
+    };
     expect(data.participant.id).toBeGreaterThan(0);
     expect(data.participant.nomeCompleto).toBe('Mariana Gomes de Almeida');
+
+    // ME-D3b: o start emite o token de sessao externo do participante.
+    expect(typeof data.externalToken).toBe('string');
+    const verificado = await verifyExternalProfileToken(data.externalToken);
+    expect(verificado.valid).toBe(true);
+    if (verificado.valid) {
+      expect(verificado.claims.participantId).toBe(data.participant.id);
+    }
 
     const rows = await client.db.select().from(externalProfileParticipants);
     expect(rows.length).toBe(1);

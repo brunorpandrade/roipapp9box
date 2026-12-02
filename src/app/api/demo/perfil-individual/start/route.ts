@@ -14,7 +14,10 @@
 //      publico fixo).
 //   c) cria participante (consentVersion = LGPD_TERM_VERSION,
 //      consentAceitoEm = agora).
-//   d) 201 com { participant: { id, nomeCompleto } }.
+//   d) emite o token de sessao externo (ME-D3b): claim participantId,
+//      TTL 60 min, guardado em estado pelo cliente (fluxo de pagina
+//      unica) para percorrer o formulario sem sessao de plataforma.
+//   e) 201 com { participant: { id, nomeCompleto }, externalToken }.
 //
 // Este arquivo exporta apenas POST (Next 15); o resto vive em
 // `./internals.ts` (S366). RV-14: 1 statement por linha, 100 colunas.
@@ -22,6 +25,7 @@
 import { NextResponse } from 'next/server';
 
 import { buildRateLimitKey, RATE_LIMITS } from '../../../../../server/auth/rateLimit';
+import { signExternalProfileToken } from '../../../../../server/auth/externalProfileToken';
 import {
   createExternalParticipant,
   type NewExternalParticipant,
@@ -51,6 +55,7 @@ interface StartSuccess {
     id: number;
     nomeCompleto: string;
   };
+  externalToken: string;
 }
 
 function extractClientIp(headers: Headers): string {
@@ -123,6 +128,7 @@ export async function POST(req: Request): Promise<NextResponse> {
 
   rateLimiter.registerFailure(key, rule);
 
-  const body201: StartSuccess = { participant: { id, nomeCompleto } };
+  const externalToken = await signExternalProfileToken({ participantId: id });
+  const body201: StartSuccess = { participant: { id, nomeCompleto }, externalToken };
   return NextResponse.json(body201, { status: 201 });
 }
