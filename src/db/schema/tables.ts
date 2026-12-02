@@ -1714,3 +1714,29 @@ export const leaderOnboardingStageLog = mysqlTable(
     idxLoslEmployee: index('idx_losl_employee').on(t.employeeId, t.createdAt),
   }),
 );
+
+// ---------------------------------------------------------------------
+// EMENDA CANONICA ME-D2 (Opcao A) — Silo externo do Perfil Individual.
+//
+// Participante externo da secao Demonstracoes: pessoa fora das empresas
+// clientes que responde o Perfil Individual ROIPeople. Isolamento B1 —
+// sem `companyId`, sem FK para `companies`/`employees`: o externo nunca
+// toca o tenant de cliente, logo nunca vaza para organograma, 9-Box,
+// agregados ou dashboards de cliente, por construcao. As tabelas de
+// assessments e scores externos nascem nas MEs seguintes, cada uma com
+// seu consumidor (RV-13). A consolidar no Bloco 3.
+// ---------------------------------------------------------------------
+export const externalProfileParticipants = mysqlTable(
+  'externalProfileParticipants',
+  {
+    id: int('id').autoincrement().primaryKey(),
+    nomeCompleto: varchar('nomeCompleto', { length: 255 }).notNull(),
+    email: varchar('email', { length: 255 }).notNull(),
+    consentVersion: varchar('consentVersion', { length: 10 }).notNull(),
+    consentAceitoEm: timestamp('consentAceitoEm').notNull(),
+    createdAt: timestamp('createdAt').defaultNow(),
+  },
+  (t) => ({
+    idxEppEmail: index('idx_epp_email').on(t.email, t.createdAt),
+  }),
+);

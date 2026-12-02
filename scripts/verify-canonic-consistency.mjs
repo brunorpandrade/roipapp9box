@@ -122,6 +122,7 @@ const CANONIC_TABLE_NAMES = new Set([
   'employeeTerminationEvents',
   'employees',
   'executiveReportCache',
+  'externalProfileParticipants',
   'individualProfileAssessments',
   'individualProfilePlaceholders',
   'individualProfileScores',
@@ -416,7 +417,7 @@ function runModeRepo(repoRoot) {
     const missing = [...CANONIC_TABLE_NAMES].filter((n) => !found.has(n));
     const extra = [...found].filter((n) => !CANONIC_TABLE_NAMES.has(n));
     if (missing.length === 0 && extra.length === 0 && found.size === CANONIC_TABLE_NAMES.size) {
-      record('A5', true, `55 tabelas presentes por nome, sem extras`);
+      record('A5', true, `${CANONIC_TABLE_NAMES.size} tabelas presentes por nome, sem extras`);
     } else {
       record(
         'A5',

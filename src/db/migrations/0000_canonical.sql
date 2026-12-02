@@ -1204,6 +1204,21 @@ CREATE TABLE `leaderOnboardingStageLog` (
 );
 
 -- =====================================================================
+-- EMENDA CANONICA ME-D2 (Opcao A) — Silo externo do Perfil Individual.
+-- Participante externo (secao Demonstracoes). Isolamento B1: sem
+-- companyId, sem FK para companies/employees. A consolidar no Bloco 3.
+-- =====================================================================
+CREATE TABLE `externalProfileParticipants` (
+  `id` INT PRIMARY KEY AUTO_INCREMENT,
+  `nomeCompleto` VARCHAR(255) NOT NULL,
+  `email` VARCHAR(255) NOT NULL,
+  `consentVersion` VARCHAR(10) NOT NULL,
+  `consentAceitoEm` TIMESTAMP NOT NULL,
+  `createdAt` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX `idx_epp_email` (`email`, `createdAt`)
+);
+
+-- =====================================================================
 -- M015 — Seed do Super Admin
 -- Executado pelo scripts/seed-super-admin.mjs no deploy real, com
 -- SEED_SUPER_ADMIN_PASSWORD via variavel de ambiente (§18.1).

@@ -653,6 +653,10 @@ export const PUBLIC_ROUTE_PREFIXES: readonly string[] = [
   '/first-access',
   '/confirmar-alteracao-email',
   '/colaborador', // portal via sessionStorage (§5.3)
+  // EMENDA CANONICA ME-D2: portal externo do Perfil Individual (link
+  // fixo publico; identificacao por nome + e-mail, sem sessao de
+  // plataforma). A consolidar no Bloco 3.
+  '/perfil-individual',
   '/_next/', // assets do build Next
   '/favicon.ico',
 ] as const;

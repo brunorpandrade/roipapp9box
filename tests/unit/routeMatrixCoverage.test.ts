@@ -36,6 +36,9 @@ const PUBLIC_PAGE_ROUTES: readonly string[] = [
   '/colaborador/responder/lideranca-direta',
   '/colaborador/responder/perfil-individual',
   '/colaborador/responder/radar-nr1',
+  // EMENDA CANONICA ME-D2: portal externo do Perfil Individual (rota
+  // publica por link fixo; sem regra na matriz administrativa).
+  '/perfil-individual',
 ];
 
 /** Rotas que esta ME trouxe para a matriz (defeito injetado as remove). */

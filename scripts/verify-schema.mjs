@@ -366,10 +366,10 @@ function main() {
   console.log(`Schema TS: ${tsTables.size} tabelas`);
 
   // Nivel 1: contagem
-  if (sqlTables.size !== 55) {
+  if (sqlTables.size !== 56) {
     fail(
-      `Migration tem ${sqlTables.size} tabelas, esperado 55 ` +
-        `(ME-1.17 — nova tabela companyRoleFamilySettings).`,
+      `Migration tem ${sqlTables.size} tabelas, esperado 56 ` +
+        `(ME-D2 — nova tabela externalProfileParticipants, silo externo).`,
     );
   }
   if (tsTables.size !== sqlTables.size) {
@@ -448,10 +448,13 @@ function main() {
   // 696 em ME-1.17 (Conversa 5) — nova tabela
   // `companyRoleFamilySettings` com 9 colunas (id, companyId, jobFamily,
   // nomeCustomizado, ativo, ordem, updatedBy, createdAt, updatedAt).
-  if (totalSqlCols !== 696) {
+  // 702 em ME-D2 — nova tabela `externalProfileParticipants` (silo
+  // externo) com 6 colunas (id, nomeCompleto, email, consentVersion,
+  // consentAceitoEm, createdAt).
+  if (totalSqlCols !== 702) {
     console.log(
       `${YELLOW}AVISO:${RESET} migration tem ${totalSqlCols} colunas; ` +
-        `esperado 696 (ME-1.17 — nova tabela companyRoleFamilySettings).`,
+        `esperado 702 (ME-D2 — nova tabela externalProfileParticipants).`,
     );
   }
   // FKs: 111 em ME-B2-01a.1.1. 108 em ME-B2-01b Q1=D (removidas 3 FKs
@@ -471,7 +474,7 @@ function main() {
     process.exit(1);
   }
 
-  console.log(`\n${GREEN}OK${RESET} — schema conforme. Tabelas: 55/55; colunas: ${totalTsCols}.`);
+  console.log(`\n${GREEN}OK${RESET} — schema conforme. Tabelas: 56/56; colunas: ${totalTsCols}.`);
   process.exit(0);
 }
 

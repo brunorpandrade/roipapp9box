@@ -54,9 +54,11 @@ const VALIDATE_DB = 'roip_validate';
 // (9 colunas novas: id, companyId, jobFamily, nomeCustomizado, ativo,
 // ordem, updatedBy, createdAt, updatedAt); FKs 108 → 110 (2 FKs novas:
 // companyId → companies, updatedBy → superAdmins).
+// ME-D2 (silo externo): +1 tabela `externalProfileParticipants` (55 → 56);
+// +6 colunas (696 → 702); FKs inalteradas (tabela sem FK — isolamento B1).
 const EXPECTED = {
-  tables: 55,
-  columns: 696,
+  tables: 56,
+  columns: 702,
   fks: 110,
   departments: 19,
 };

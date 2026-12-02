@@ -41,6 +41,9 @@ export const RATE_LIMITS = {
   },
   changePassword: { op: 'change-password', max: 5, windowMs: WINDOW_15_MIN_MS },
   requestEmailChange: { op: 'request-email-change', max: 5, windowMs: WINDOW_15_MIN_MS },
+  // EMENDA CANONICA ME-D2: entrada do portal externo do Perfil Individual
+  // (anti-abuso em rota publica de link fixo).
+  externalProfileStart: { op: 'external-profile-start', max: 10, windowMs: WINDOW_15_MIN_MS },
 } as const satisfies Record<string, RateLimitRule>;
 
 /** Monta a chave canonica `{ip}:{operacao}:{identificador}` (§5.8). */
