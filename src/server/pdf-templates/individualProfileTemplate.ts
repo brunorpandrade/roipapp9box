@@ -850,7 +850,7 @@ function renderRastreabilidade(input: IndividualProfileTemplateInput): string {
  * ordem canonica. A capa e a rastreabilidade ficam de fora daqui porque
  * sao exclusivas do PDF.
  */
-function renderConteudoSecoes(input: IndividualProfileTemplateInput): string[] {
+export function renderConteudoSecoes(input: IndividualProfileTemplateInput): string[] {
   const exp = input.expandido;
   return [
     renderGraficoPage(input.subvetores),
@@ -866,6 +866,13 @@ function renderConteudoSecoes(input: IndividualProfileTemplateInput): string[] {
   ];
 }
 
+// ME-D4b — `renderConteudoSecoes` exportado para reuso pelo template do
+// PDF externo (silo Demonstracoes). Acoplamento UNIDIRECIONAL e canonico:
+// o interno exporta o corpo e o externo o consome; o interno NUNCA
+// importa nada do silo externo. O corpo e identico nas duas superficies
+// por construcao (requisito do item 2.15: PDF externo identico ao da
+// plataforma). Travado pelo teste de unidirecionalidade
+// external-profile-unidirectional-coupling.
 export function renderIndividualProfileHTML(input: IndividualProfileTemplateInput): string {
   const bodyHtml = [
     renderCoverPage(input.identificacao),

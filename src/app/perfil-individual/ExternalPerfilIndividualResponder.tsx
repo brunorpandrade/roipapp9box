@@ -56,6 +56,10 @@ const WARN = COLORS.semantic.warning;
 const FORM_STATE_ENDPOINT = '/api/demo/perfil-individual/form-state';
 const SAVE_BLOCK_ENDPOINT = '/api/demo/perfil-individual/save-block';
 const SUBMIT_ENDPOINT = '/api/demo/perfil-individual/submit';
+const PDF_ENDPOINT = '/api/demo/perfil-individual/pdf';
+
+const MSG_PDF_PROCESSANDO = 'O relatório ainda está sendo gerado. Tente de novo em instantes.';
+const MSG_PDF_ERRO = 'Falha ao gerar o PDF. Verifique sua conexão e tente novamente.';
 
 const MSG_CARREGANDO = 'Carregando seu teste…';
 const MSG_ERRO_CARREGAR = 'Não foi possível abrir o teste. Tente novamente pelo link.';
@@ -94,6 +98,8 @@ export function ExternalPerfilIndividualResponder(props: ExternalResponderProps)
   const [blocoUx, setBlocoUx] = useState<number>(1);
   const [voltouUmaVez, setVoltouUmaVez] = useState<boolean>(false);
   const [erroTransiente, setErroTransiente] = useState<string | null>(null);
+  const [baixando, setBaixando] = useState<boolean>(false);
+  const [erroDownload, setErroDownload] = useState<string | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -275,6 +281,35 @@ export function ExternalPerfilIndividualResponder(props: ExternalResponderProps)
     }
   }, [blocoCompleto, blocoUx, ehBlocoFinal, externalToken, fase, salvarBloco]);
 
+  async function handleBaixarPdf(): Promise<void> {
+    setBaixando(true);
+    setErroDownload(null);
+    try {
+      const res = await fetch(PDF_ENDPOINT, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ externalToken }),
+      });
+      if (!res.ok) {
+        setErroDownload(res.status === 503 ? MSG_PDF_PROCESSANDO : MSG_PDF_ERRO);
+        setBaixando(false);
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'perfil-individual-roipeople.pdf';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setErroDownload(MSG_PDF_ERRO);
+    }
+    setBaixando(false);
+  }
+
   // -------- 4) render --------
 
   if (fase.kind === 'carregando' || fase.kind === 'enviando') {
@@ -337,8 +372,20 @@ export function ExternalPerfilIndividualResponder(props: ExternalResponderProps)
           <div style={{ ...resultadoIconeStyle, color: OK }}>✓</div>
           <div style={resultadoTituloStyle}>Seu perfil está pronto, {primeiroNome}!</div>
           <p style={resultadoTextoStyle}>
-            Suas respostas foram analisadas e o seu Perfil Individual foi gerado com sucesso. O
-            relatório completo, com a leitura de cada dimensão, aparece aqui em seguida.
+            Suas respostas foram analisadas e o seu Perfil Individual foi gerado com sucesso. Baixe
+            o relatório completo em PDF, com a leitura de cada dimensão.
+          </p>
+          {erroDownload !== null && <div style={erroTransienteStyle}>{erroDownload}</div>}
+          <button
+            type="button"
+            style={{ ...botaoPrimarioStyle, opacity: baixando ? 0.6 : 1 }}
+            disabled={baixando}
+            onClick={() => void handleBaixarPdf()}
+          >
+            {baixando ? 'Gerando o PDF…' : 'Baixar PDF'}
+          </button>
+          <p style={{ ...resultadoTextoStyle, fontSize: 11 }}>
+            O relatório é gerado na hora; na primeira vez pode levar alguns instantes.
           </p>
         </div>
       </div>
