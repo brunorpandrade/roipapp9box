@@ -13,7 +13,8 @@
 //   null quando nao ha analisados (a UI mostra traco).
 //
 // RV-13 — `buildExternalProfileDashboardOverview` consumido pelo endpoint
-//   de overview e pelo teste de integracao.
+//   de overview; `buildExternalProfileRespostasView` pelo endpoint de
+//   respostas; ambos pelos testes de integracao.
 // RV-12 — 100% Drizzle tipado. RV-14 — 1 statement por linha, 100 colunas.
 
 import { count, desc, eq, inArray } from 'drizzle-orm';
@@ -21,6 +22,8 @@ import { count, desc, eq, inArray } from 'drizzle-orm';
 import type { RoipDatabase } from '../../db/client';
 import { montarCodigoAP, toYmd } from '../../lib/demonstracoes/externalProfileCodigo';
 import { externalProfileAssessments, externalProfileParticipants } from '../../db/schema/tables';
+import { getLatestExternalProfileAssessmentByParticipant } from './externalProfileAssessments';
+import { getExternalProfileParticipantById } from './externalProfileParticipants';
 
 /** Item de participante (card "participantes totais"). */
 interface ExternalParticipantItem {
@@ -130,5 +133,38 @@ export async function buildExternalProfileDashboardOverview(
     },
     participantes,
     analisados,
+  };
+}
+
+/** Respostas cruas de um participante mais os metadados de cabecalho. */
+export interface ExternalRespostasView {
+  readonly nome: string;
+  readonly status: 'em_andamento' | 'enviado' | 'inconsistente';
+  readonly data: string;
+  readonly codigo: string;
+  readonly respostas: unknown;
+}
+
+/**
+ * Monta a visao "Visualizar respostas" do Super Admin: a ultima tentativa
+ * do participante com suas respostas cruas (o catalogo canonico, client,
+ * cruza enunciado e alternativa na UI) mais nome, status, data e codigo.
+ * Retorna null quando o participante nao tem tentativa.
+ */
+export async function buildExternalProfileRespostasView(
+  db: RoipDatabase,
+  participantId: number,
+): Promise<ExternalRespostasView | null> {
+  const assessment = await getLatestExternalProfileAssessmentByParticipant(db, participantId);
+  if (!assessment) {
+    return null;
+  }
+  const participant = await getExternalProfileParticipantById(db, participantId);
+  return {
+    nome: participant?.nomeCompleto ?? 'Participante',
+    status: assessment.status,
+    data: toYmd(assessment.enviadoEm),
+    codigo: montarCodigoAP(participantId, assessment.enviadoEm),
+    respostas: assessment.respostas,
   };
 }

@@ -117,7 +117,7 @@ export function buildExternalProfilePdfHtml(args: {
 }
 
 /** Resultado da preparacao do HTML do PDF externo (uso interno + route). */
-type PrepareExternalPdfResult =
+export type PrepareExternalPdfResult =
   { kind: 'ok'; html: string } | { kind: 'nao_disponivel' } | { kind: 'processando' };
 
 /**

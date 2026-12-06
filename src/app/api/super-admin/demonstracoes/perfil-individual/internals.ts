@@ -23,16 +23,18 @@ import { createDbClient, type RoipDbClient } from '../../../../../db/client';
 import { resolveDatabaseUrl } from '../../../../../lib/db/resolveDatabaseUrl';
 import {
   buildExternalProfileDashboardOverview,
+  buildExternalProfileRespostasView,
   type ExternalDashboardOverview,
+  type ExternalRespostasView,
 } from '../../../../../server/services/externalProfileDashboard';
 import {
   getExternalInstrumentAtivo,
   setExternalInstrumentAtivo,
 } from '../../../../../server/services/externalInstrumentState';
 
-export { buildExternalProfileDashboardOverview };
+export { buildExternalProfileDashboardOverview, buildExternalProfileRespostasView };
 export { getExternalInstrumentAtivo, setExternalInstrumentAtivo };
-export type { ExternalDashboardOverview };
+export type { ExternalDashboardOverview, ExternalRespostasView };
 
 /** Slug canonico do instrumento (espelha o registry de Demonstracoes). */
 export const DEMO_SLUG = 'perfil-individual';
