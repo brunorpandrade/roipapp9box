@@ -32,7 +32,7 @@ const EXTERNAL_INSTRUMENTS: readonly ExternalInstrument[] = [
     slug: 'perfil-individual',
     nome: 'Perfil Individual ROIPeople',
     subtitulo: 'Instrumento de perfil comportamental e de competencias.',
-    disponivel: false,
+    disponivel: true,
   },
 ];
 

@@ -17,7 +17,7 @@ describe('externalInstrumentsRegistry — catalogo de Demonstracoes', () => {
     const primeiro = instrumentos[0] as ExternalInstrument;
     expect(primeiro.slug).toBe('perfil-individual');
     expect(primeiro.nome).toBe('Perfil Individual ROIPeople');
-    expect(primeiro.disponivel).toBe(false);
+    expect(primeiro.disponivel).toBe(true);
   });
 
   it('nao tem slugs duplicados', () => {

@@ -60,9 +60,11 @@ function InstrumentoCard(props: { readonly instrumento: ExternalInstrument }): J
     ...listCardStyle,
     borderColor: hover ? TEAL : BORDER,
     boxShadow: hover ? '0 4px 12px rgba(17,24,39,0.06)' : 'none',
+    cursor: instrumento.disponivel ? 'pointer' : 'default',
+    textDecoration: 'none',
   };
-  return (
-    <div style={cardStyle} onMouseOver={() => setHover(true)} onMouseOut={() => setHover(false)}>
+  const conteudo = (
+    <>
       <div style={cardTextStyle}>
         <div style={cardTituloStyle}>{instrumento.nome}</div>
         <div style={cardSubtituloStyle}>{instrumento.subtitulo}</div>
@@ -70,7 +72,20 @@ function InstrumentoCard(props: { readonly instrumento: ExternalInstrument }): J
       <span style={instrumento.disponivel ? seloAtivoStyle : seloPreparacaoStyle}>
         {instrumento.disponivel ? 'Ativo' : 'Em preparacao'}
       </span>
-    </div>
+    </>
+  );
+  if (!instrumento.disponivel) {
+    return <div style={cardStyle}>{conteudo}</div>;
+  }
+  return (
+    <a
+      href={`/super-admin/demonstracoes/${instrumento.slug}`}
+      style={cardStyle}
+      onMouseOver={() => setHover(true)}
+      onMouseOut={() => setHover(false)}
+    >
+      {conteudo}
+    </a>
   );
 }
 

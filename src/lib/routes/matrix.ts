@@ -161,10 +161,13 @@ export const ROUTE_MATRIX: readonly RouteRule[] = [
     // EMENDA CANONICA ME-D1 (Opcao A): secao Demonstracoes, exclusiva do
     // Super Admin. Acrescimo a §10.3 fora do canonico vigente (feature
     // Perfil Individual externo), a consolidar no Bloco 3. Mensagem
-    // AccessDenied em `accessDeniedMessages.ts` (§9.17). Exact match — o
-    // prefixo `/super-admin/empresa/` acima nao a cobre.
+    // AccessDenied em `accessDeniedMessages.ts` (§9.17). matchPrefix
+    // (ME-D5c): cobre a raiz da secao e as sub-rotas por instrumento
+    // (/super-admin/demonstracoes/perfil-individual), todas exclusivas do
+    // Super Admin. O prefixo `/super-admin/empresa/` acima nao a cobre.
     pattern: '/super-admin/demonstracoes',
-    canonicalRef: '§10.3 (emenda ME-D1) + §9.17',
+    matchPrefix: true,
+    canonicalRef: '§10.3 (emenda ME-D1, prefixo ME-D5c) + §9.17',
     byRole: {
       super_admin: 'allow',
       rh: 'deny',
