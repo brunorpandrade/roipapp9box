@@ -57,6 +57,7 @@ interface AnalisadoItem {
   readonly data: string;
   readonly codigo: string;
   readonly status: 'enviado' | 'inconsistente';
+  readonly tempo: string;
 }
 
 interface Overview {
@@ -80,6 +81,7 @@ interface LinhaLista {
   readonly email: string;
   readonly data: string;
   readonly codigo: string;
+  readonly tempo: string;
 }
 
 interface ModalAlvo {
@@ -262,6 +264,7 @@ function montarLinhas(overview: Overview, card: CardKey | null): LinhaLista[] {
       email: p.email,
       data: p.data,
       codigo: '—',
+      tempo: '—',
     }));
   }
   if (card === null) {
@@ -278,6 +281,7 @@ function montarLinhas(overview: Overview, card: CardKey | null): LinhaLista[] {
     email: a.email,
     data: a.data,
     codigo: a.codigo,
+    tempo: a.tempo,
   }));
 }
 
@@ -316,6 +320,13 @@ function ListaResultados(props: {
   }
   return (
     <div style={listaWrapStyle}>
+      <div style={listaHeaderStyle}>
+        <span>Nome</span>
+        <span>E-mail</span>
+        <span>Data</span>
+        <span>Código</span>
+        <span>Tempo</span>
+      </div>
       {props.linhas.map((l) => (
         <div key={`${l.participantId}-${l.codigo}`} style={listaLinhaStyle}>
           <button
@@ -328,6 +339,7 @@ function ListaResultados(props: {
           <span style={listaEmailStyle}>{l.email}</span>
           <span style={listaDataStyle}>{l.data}</span>
           <span style={listaCodigoStyle}>{l.codigo}</span>
+          <span style={listaTempoStyle}>{l.tempo}</span>
         </div>
       ))}
     </div>
@@ -617,15 +629,29 @@ const listaWrapStyle: CSSProperties = {
   borderRadius: 12,
   overflow: 'hidden',
 };
+const listaGridColunas = '1.3fr 1.5fr 0.8fr 1.1fr 0.8fr';
 const listaLinhaStyle: CSSProperties = {
   display: 'grid',
-  gridTemplateColumns: '1.4fr 1.6fr 0.9fr 1.3fr',
+  gridTemplateColumns: listaGridColunas,
   gap: 12,
   alignItems: 'center',
   padding: '10px 16px',
   borderTop: `1px solid ${BG_SOFT}`,
   fontSize: 13,
 };
+const listaHeaderStyle: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: listaGridColunas,
+  gap: 12,
+  padding: '10px 16px',
+  fontSize: 10,
+  fontWeight: 700,
+  textTransform: 'uppercase',
+  letterSpacing: '0.05em',
+  color: TEXT_SOFT,
+  background: BG_SOFT,
+};
+const listaTempoStyle: CSSProperties = { color: TEXT_MUTED };
 const listaNomeStyle: CSSProperties = {
   background: 'none',
   border: 'none',

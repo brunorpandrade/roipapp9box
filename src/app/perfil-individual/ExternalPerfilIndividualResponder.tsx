@@ -50,7 +50,6 @@ const TEXT_1 = '#111827';
 const TEXT_2 = '#374151';
 const TEXT_3 = '#6B7280';
 const SURFACE = '#FFFFFF';
-const OK = COLORS.semantic.success;
 const WARN = COLORS.semantic.warning;
 
 const FORM_STATE_ENDPOINT = '/api/demo/perfil-individual/form-state';
@@ -100,6 +99,10 @@ export function ExternalPerfilIndividualResponder(props: ExternalResponderProps)
   const [erroTransiente, setErroTransiente] = useState<string | null>(null);
   const [baixando, setBaixando] = useState<boolean>(false);
   const [erroDownload, setErroDownload] = useState<string | null>(null);
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [pdfEstado, setPdfEstado] = useState<
+    'ocioso' | 'carregando' | 'ok' | 'processando' | 'erro'
+  >('ocioso');
   const bodyRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -281,7 +284,59 @@ export function ExternalPerfilIndividualResponder(props: ExternalResponderProps)
     }
   }, [blocoCompleto, blocoUx, ehBlocoFinal, externalToken, fase, salvarBloco]);
 
+  // Carrega o PDF uma vez e guarda o blob para exibir embutido e para o
+  // download, sem refazer a geracao no servidor a cada clique.
+  const carregarPdfInline = useCallback(async (): Promise<void> => {
+    setPdfEstado('carregando');
+    setErroDownload(null);
+    try {
+      const res = await fetch(PDF_ENDPOINT, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ externalToken }),
+      });
+      if (res.status === 503) {
+        setPdfEstado('processando');
+        return;
+      }
+      if (!res.ok) {
+        setPdfEstado('erro');
+        return;
+      }
+      const blob = await res.blob();
+      setPdfUrl(URL.createObjectURL(blob));
+      setPdfEstado('ok');
+    } catch {
+      setPdfEstado('erro');
+    }
+  }, [externalToken]);
+
+  useEffect(() => {
+    if (fase.kind === 'consistente' && pdfEstado === 'ocioso') {
+      void carregarPdfInline();
+    }
+  }, [fase.kind, pdfEstado, carregarPdfInline]);
+
+  useEffect(() => {
+    return () => {
+      if (pdfUrl !== null) URL.revokeObjectURL(pdfUrl);
+    };
+  }, [pdfUrl]);
+
+  function baixarBlob(url: string): void {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'perfil-individual-roipeople.pdf';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
   async function handleBaixarPdf(): Promise<void> {
+    if (pdfUrl !== null) {
+      baixarBlob(pdfUrl);
+      return;
+    }
     setBaixando(true);
     setErroDownload(null);
     try {
@@ -297,13 +352,9 @@ export function ExternalPerfilIndividualResponder(props: ExternalResponderProps)
       }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'perfil-individual-roipeople.pdf';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      setPdfUrl(url);
+      setPdfEstado('ok');
+      baixarBlob(url);
     } catch {
       setErroDownload(MSG_PDF_ERRO);
     }
@@ -368,25 +419,49 @@ export function ExternalPerfilIndividualResponder(props: ExternalResponderProps)
   if (fase.kind === 'consistente') {
     return (
       <div style={pageStyle}>
-        <div style={cardCentralStyle}>
-          <div style={{ ...resultadoIconeStyle, color: OK }}>✓</div>
-          <div style={resultadoTituloStyle}>Seu perfil está pronto, {primeiroNome}!</div>
-          <p style={resultadoTextoStyle}>
-            Suas respostas foram analisadas e o seu Perfil Individual foi gerado com sucesso. Baixe
-            o relatório completo em PDF, com a leitura de cada dimensão.
-          </p>
+        <div style={finWrapStyle}>
+          <div style={finHeaderStyle}>
+            <div>
+              <div style={finTituloStyle}>Seu perfil está pronto, {primeiroNome}!</div>
+              <p style={finSubtituloStyle}>
+                Seu Perfil Individual foi gerado. Veja o relatório completo abaixo ou baixe em PDF.
+              </p>
+            </div>
+            <button
+              type="button"
+              style={{ ...botaoPrimarioStyle, opacity: baixando ? 0.6 : 1, whiteSpace: 'nowrap' }}
+              disabled={baixando}
+              onClick={() => void handleBaixarPdf()}
+            >
+              {baixando ? 'Gerando…' : 'Baixar PDF'}
+            </button>
+          </div>
           {erroDownload !== null && <div style={erroTransienteStyle}>{erroDownload}</div>}
-          <button
-            type="button"
-            style={{ ...botaoPrimarioStyle, opacity: baixando ? 0.6 : 1 }}
-            disabled={baixando}
-            onClick={() => void handleBaixarPdf()}
-          >
-            {baixando ? 'Gerando o PDF…' : 'Baixar PDF'}
-          </button>
-          <p style={{ ...resultadoTextoStyle, fontSize: 11 }}>
-            O relatório é gerado na hora; na primeira vez pode levar alguns instantes.
-          </p>
+          <div style={finViewerStyle}>
+            {pdfEstado === 'ok' && pdfUrl !== null ? (
+              <iframe title="Perfil Individual ROIPeople" src={pdfUrl} style={finFrameStyle} />
+            ) : pdfEstado === 'processando' || pdfEstado === 'erro' ? (
+              <div style={finMsgStyle}>
+                <p style={resultadoTextoStyle}>
+                  {pdfEstado === 'processando' ? MSG_PDF_PROCESSANDO : MSG_PDF_ERRO}
+                </p>
+                <button
+                  type="button"
+                  style={botaoSecundarioStyle}
+                  onClick={() => void carregarPdfInline()}
+                >
+                  Tentar de novo
+                </button>
+              </div>
+            ) : (
+              <div style={finMsgStyle}>
+                <p style={resultadoTextoStyle}>Gerando o seu relatório…</p>
+                <p style={{ ...resultadoTextoStyle, fontSize: 11 }}>
+                  Na primeira vez pode levar alguns instantes.
+                </p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     );
@@ -587,6 +662,61 @@ const cardFormStyle: CSSProperties = {
   flexDirection: 'column',
   maxHeight: '88vh',
   overflow: 'hidden',
+};
+
+const finWrapStyle: CSSProperties = {
+  width: '95%',
+  maxWidth: 1000,
+  marginTop: 24,
+  marginBottom: 24,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 14,
+};
+
+const finHeaderStyle: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 16,
+  flexWrap: 'wrap',
+  background: SURFACE,
+  border: `1px solid ${BORDER}`,
+  borderRadius: 14,
+  boxShadow: '0 10px 30px rgba(17,24,39,0.06)',
+  padding: '18px 22px',
+};
+
+const finTituloStyle: CSSProperties = { fontSize: 18, fontWeight: 700, color: TEXT_1 };
+
+const finSubtituloStyle: CSSProperties = {
+  margin: '4px 0 0',
+  fontSize: 13,
+  color: TEXT_3,
+  maxWidth: 620,
+  lineHeight: 1.5,
+};
+
+const finViewerStyle: CSSProperties = {
+  height: '74vh',
+  background: SURFACE,
+  border: `1px solid ${BORDER}`,
+  borderRadius: 14,
+  boxShadow: '0 10px 30px rgba(17,24,39,0.06)',
+  overflow: 'hidden',
+  display: 'flex',
+};
+
+const finFrameStyle: CSSProperties = { width: '100%', height: '100%', border: 'none' };
+
+const finMsgStyle: CSSProperties = {
+  margin: 'auto',
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: 12,
+  padding: 40,
+  textAlign: 'center',
 };
 
 const logoStyle: CSSProperties = {

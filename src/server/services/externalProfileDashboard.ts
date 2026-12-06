@@ -42,6 +42,27 @@ interface ExternalAnalyzedItem {
   readonly data: string;
   readonly codigo: string;
   readonly status: 'enviado' | 'inconsistente';
+  readonly tempo: string;
+}
+
+/**
+ * Tempo total do inicio da tentativa ao envio, legivel. Inclui pausas
+ * (do createdAt ao enviadoEm, nao o tempo ativo). Traco quando falta
+ * algum dos marcos.
+ */
+function formatarTempoResposta(createdAt: Date | null, enviadoEm: Date | null): string {
+  if (createdAt === null || enviadoEm === null) return '—';
+  const ms = enviadoEm.getTime() - createdAt.getTime();
+  if (Number.isNaN(ms) || ms < 0) return '—';
+  const min = Math.floor(ms / 60000);
+  if (min < 1) return 'menos de 1 min';
+  if (min < 60) return `${min} min`;
+  const horas = Math.floor(min / 60);
+  const restoMin = min % 60;
+  if (horas < 24) return restoMin === 0 ? `${horas} h` : `${horas} h ${restoMin} min`;
+  const dias = Math.floor(horas / 24);
+  const restoHoras = horas % 24;
+  return restoHoras === 0 ? `${dias} d` : `${dias} d ${restoHoras} h`;
 }
 
 /** Metricas dos cards. */
@@ -94,6 +115,7 @@ export async function buildExternalProfileDashboardOverview(
       assessmentId: externalProfileAssessments.id,
       status: externalProfileAssessments.status,
       enviadoEm: externalProfileAssessments.enviadoEm,
+      createdAt: externalProfileAssessments.createdAt,
       nome: externalProfileParticipants.nomeCompleto,
       email: externalProfileParticipants.email,
     })
@@ -115,6 +137,7 @@ export async function buildExternalProfileDashboardOverview(
       data: toYmd(r.enviadoEm),
       codigo: montarCodigoAP(r.participantId, r.enviadoEm),
       status,
+      tempo: formatarTempoResposta(r.createdAt, r.enviadoEm),
     };
   });
 

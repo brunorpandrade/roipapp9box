@@ -54,4 +54,9 @@ describe('ME-D5c — dashboard client', () => {
     expect(src).toContain('PERFIL_INDIVIDUAL_CATALOG');
     expect(src).toContain('LIKERT_LEGENDAS');
   });
+
+  it('lista tem a coluna de tempo de resposta (ME-D6)', () => {
+    expect(src).toContain('Tempo');
+    expect(src).toContain('listaTempoStyle');
+  });
 });

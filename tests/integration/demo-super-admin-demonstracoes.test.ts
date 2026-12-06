@@ -89,7 +89,7 @@ async function seedAssessment(
     ia_ext: '0',
     enviadoEm: status === 'em_andamento' ? null : NOW,
     calculadoEm: status === 'em_andamento' ? null : NOW,
-    createdAt: NOW,
+    createdAt: status === 'em_andamento' ? NOW : new Date(NOW.getTime() - 15 * 60000),
     updatedAt: NOW,
   });
 }
@@ -122,6 +122,7 @@ describe('buildExternalProfileDashboardOverview', () => {
     const itemConsistente = analisadosMeus.find((a) => a.participantId === consistente);
     expect(itemConsistente?.codigo).toMatch(/^AP-ROIP-\d{8}-\d{4}$/);
     expect(itemConsistente?.data).toBe('2026-12-04');
+    expect(itemConsistente?.tempo).toBe('15 min');
   });
 });
 

@@ -20,11 +20,10 @@ describe('ME-D4b — template do PDF externo', () => {
     expect(src).toContain('individualProfileTemplate');
   });
 
-  it('aplica a capa e o rodape do AD2 (marca, relatorio completo, WhatsApp, codigo)', () => {
+  it('aplica a capa e o rodape do AD2 (marca, relatorio completo, WhatsApp)', () => {
     expect(src).toContain('Perfil Individual');
     expect(src).toContain('Relatório completo');
     expect(src).toContain('wa.me/5516991272546');
-    expect(src).toContain('doc-footer-center');
     expect(src).toContain('Documento confidencial');
   });
 });
@@ -56,5 +55,26 @@ describe('ME-D4b — download na tela de resultado', () => {
     expect(src).toContain('/api/demo/perfil-individual/pdf');
     expect(src).toContain('Baixar PDF');
     expect(src).toContain('handleBaixarPdf');
+  });
+
+  it('exibe o relatorio embutido na tela consistente (ME-D6)', () => {
+    expect(src).toContain('<iframe');
+    expect(src).toContain('carregarPdfInline');
+  });
+});
+
+describe('ME-D6 — capa redesenhada do PDF externo', () => {
+  const src = read('src/server/pdf-templates/externalProfilePdfTemplate.ts');
+
+  it('tem logo com tagline, bloco Sobre e registro do relatorio na capa', () => {
+    expect(src).toContain('ext-tagline');
+    expect(src).toContain('ext-sobre');
+    expect(src).toContain('Registro do relatório');
+    expect(src).toContain('Sobre este relatório');
+  });
+
+  it('rodape usa textos fixos, nao named strings', () => {
+    expect(src).toContain('Documento confidencial');
+    expect(src).not.toContain('string-set');
   });
 });
