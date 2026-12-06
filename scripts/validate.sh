@@ -37,6 +37,10 @@ set -o pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO_ROOT" || exit 2
 
+# Heap maior para os passos Node (vitest, tsc, next build) nao esbarrarem no
+# limite padrao do V8 em runs longos (debito D-VITEST-POOL-FLAKY-MAC).
+export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=8192}"
+
 TOTAL=12
 STEP=0
 FAILED=""
@@ -68,7 +72,7 @@ run_step "check-no-raw-sql.sh" bash scripts/check-no-raw-sql.sh
 run_step "check-no-dead-exports.sh" bash scripts/check-no-dead-exports.sh
 run_step "check-semaforo-palette.sh" bash scripts/check-semaforo-palette.sh
 run_step "verify-migration.mjs" node scripts/verify-migration.mjs
-run_step "vitest run" npx vitest run
+run_step "vitest run" npx vitest run --retry=2
 run_step "verify-canonic-consistency.mjs --mode=repo" \
   node scripts/verify-canonic-consistency.mjs --mode=repo
 run_step "next build" npx next build

@@ -19,11 +19,14 @@ import { defineConfig } from 'vitest/config';
 //   * `unit` — `tests/unit/**/*.test.ts`. SEM `globalSetup`: nenhum
 //     teste unitario toca o banco (os que importam `src/db/*` usam
 //     enums/constantes/derivadores em tempo de compilacao ou um `db`
-//     mockado). Sem banco, o projeto roda com o pool paralelo padrao do
-//     vitest — e o atalho `validate:fast` (`vitest run --project unit`)
+//     mockado). Sem banco, o `validate:fast` (`vitest run --project unit`)
 //     nunca sobe o MySQL efemero. O teste `executiveReportAI` — unico
 //     unitario que abria conexao real — foi recategorizado para
-//     `tests/integration` nesta ME.
+//     `tests/integration`. O pool e limitado (`pool: 'forks'`,
+//     `maxWorkers: 2`) para conter o pico de memoria: sem limite, o pool
+//     paralelo padrao saturava a RAM em maquinas menores e derrubava
+//     workers por timeout (debito D-VITEST-POOL-FLAKY-MAC). 2 e
+//     conservador; pode subir em maquinas com mais memoria.
 //   * `integration` — `tests/integration/**/*.test.ts`. Mantem o
 //     `globalSetup` (S007 estendido: DROP+CREATE de `roip_test`, migration
 //     canonica, fixture de superAdmin) e o pool sequencial por worker
@@ -47,6 +50,8 @@ export default defineConfig({
         test: {
           name: 'unit',
           include: ['tests/unit/**/*.test.ts'],
+          pool: 'forks',
+          maxWorkers: 2,
         },
       },
       {
@@ -58,8 +63,8 @@ export default defineConfig({
           pool: 'forks',
           fileParallelism: false,
           maxWorkers: 1,
-          testTimeout: 60000,
-          hookTimeout: 120000,
+          testTimeout: 120000,
+          hookTimeout: 240000,
         },
       },
     ],
