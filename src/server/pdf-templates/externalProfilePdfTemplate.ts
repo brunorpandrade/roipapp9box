@@ -46,13 +46,19 @@ const EXTERNAL_CSS = `
       content: "${MARCA_RODAPE}";
       font-size: 7pt;
       color: #9CA3AF;
-      padding-bottom: 4mm;
+      padding-top: 2mm;
+      border-top: none;
     }
     @bottom-center {
       content: "${RODAPE_CONFIDENCIAL}";
       font-size: 7pt;
       color: #9CA3AF;
-      padding-bottom: 4mm;
+      padding-top: 2mm;
+      border-top: none;
+    }
+    @bottom-right {
+      padding-top: 2mm;
+      border-top: none;
     }
   }
   .ext-cover {

@@ -77,4 +77,8 @@ describe('ME-D6 — capa redesenhada do PDF externo', () => {
     expect(src).toContain('Documento confidencial');
     expect(src).not.toContain('string-set');
   });
+
+  it('rodape externo sem linha fragmentada (ME-D7)', () => {
+    expect(src).toContain('border-top: none');
+  });
 });
