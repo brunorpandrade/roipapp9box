@@ -40,8 +40,8 @@ describe('ME-D4b — endpoint de download', () => {
   });
 });
 
-describe('ME-D4b — codigo canonico AP-ROIP', () => {
-  const src = read('src/server/services/externalProfilePdf.ts');
+describe('codigo canonico AP-ROIP (ponto unico)', () => {
+  const src = read('src/lib/demonstracoes/externalProfileCodigo.ts');
 
   it('monta o codigo no formato AP-ROIP-AAAAMMDD-XXXX', () => {
     expect(src).toContain('AP-ROIP-');

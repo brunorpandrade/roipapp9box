@@ -11,11 +11,13 @@
 // injeta o `PdfRendererFacade`. Aqui so ha montagem deterministica de
 // HTML a partir de dados ja persistidos.
 //
-// RV-13: `buildExternalProfilePdfHtml` e `montarCodigoAP` consumidos pelo
-//   endpoint `/api/demo/perfil-individual/pdf` e pelos testes.
+// RV-13: `buildExternalProfilePdfHtml` consumido pelo endpoint
+//   `/api/demo/perfil-individual/pdf` e pelos testes. O codigo AP vive em
+//   `lib/demonstracoes/externalProfileCodigo` (ponto unico L125).
 // RV-12: zero SQL cru. RV-14: 1 statement por linha, 100 colunas.
 
 import type { RoipDatabase } from '../../db/client';
+import { montarCodigoAP, toYmd } from '../../lib/demonstracoes/externalProfileCodigo';
 import { metricasConfiabilidade } from '../../lib/instruments/individualProfileReliabilityLabels';
 import type {
   IndividualProfileExpandidoJson,
@@ -39,21 +41,6 @@ type AssessmentRow = typeof externalProfileAssessments.$inferSelect;
 
 function nn(v: string | null): number {
   return v === null ? 0 : Number.parseFloat(v);
-}
-
-function toYmd(d: Date | null): string {
-  if (d === null || Number.isNaN(d.getTime())) return '';
-  return d.toISOString().slice(0, 10);
-}
-
-/**
- * Codigo canonico do documento externo: AP-ROIP-AAAAMMDD-XXXX, com a data
- * de envio e o id do participante em 4 digitos. Deterministico.
- */
-export function montarCodigoAP(participantId: number, enviadoEm: Date | null): string {
-  const ymd = toYmd(enviadoEm).replace(/-/g, '');
-  const data = ymd.length === 8 ? ymd : '00000000';
-  return `AP-ROIP-${data}-${String(participantId).padStart(4, '0')}`;
 }
 
 function montarSubvetores(score: ScoreRow): IndividualProfileSubvector[] {

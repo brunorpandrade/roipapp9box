@@ -14,13 +14,21 @@ import { describe, expect, it } from 'vitest';
 
 const SRC = resolve(__dirname, '../../src');
 
-// Arquivos/pastas que SAO o silo externo (podem referenciar externalProfile).
+// Arquivos/pastas que SAO o silo externo (podem referenciar o silo). Alem
+// dos services/auth/pdf com `externalProfile`/`externalInstrument` no
+// nome, a ilha inclui o portal publico e a superficie de administracao da
+// propria ferramenta na secao Demonstracoes do Super Admin (ME-D5) — esta
+// consome o silo por desenho; a regra protege a PLATAFORMA, nao a ilha.
 function ehSiloExterno(path: string): boolean {
   const p = path.replace(/\\/g, '/');
   return (
     /externalProfile/i.test(p) ||
+    /externalInstrument/i.test(p) ||
+    p.includes('/lib/demonstracoes/') ||
     p.includes('/app/perfil-individual/') ||
-    p.includes('/app/api/demo/perfil-individual/')
+    p.includes('/app/api/demo/perfil-individual/') ||
+    p.includes('/app/super-admin/demonstracoes/') ||
+    p.includes('/app/api/super-admin/demonstracoes/')
   );
 }
 

@@ -15,10 +15,8 @@ import {
 } from '../../src/db/schema';
 import { signExternalProfileToken } from '../../src/server/auth/externalProfileToken';
 import type { PdfRendererFacade } from '../../src/server/services/pdfRenderer';
-import {
-  buildExternalProfilePdfHtml,
-  montarCodigoAP,
-} from '../../src/server/services/externalProfilePdf';
+import { buildExternalProfilePdfHtml } from '../../src/server/services/externalProfilePdf';
+import { montarCodigoAP } from '../../src/lib/demonstracoes/externalProfileCodigo';
 import { POST as pdfPOST } from '../../src/app/api/demo/perfil-individual/pdf/route';
 import {
   __setEnsureExternalTexts,

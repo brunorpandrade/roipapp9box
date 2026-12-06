@@ -1839,3 +1839,22 @@ export const externalProfileScores = mysqlTable(
     idxEpsParticipant: index('idx_eps_participant').on(t.participantId),
   }),
 );
+
+// externalInstrumentState (ME-D5) — estado operacional por instrumento da
+// secao Demonstracoes (hoje so o link ativo/inativo do Perfil Individual
+// externo). Silo isolado B1: sem companyId e sem FK para tenant de
+// cliente. Uma linha por slug de instrumento; default ativo. O registry
+// do catalogo segue estatico em codigo; este estado e o unico dado de
+// runtime por instrumento.
+export const externalInstrumentState = mysqlTable(
+  'externalInstrumentState',
+  {
+    id: int('id').autoincrement().primaryKey(),
+    slug: varchar('slug', { length: 64 }).notNull(),
+    ativo: boolean('ativo').notNull().default(true),
+    updatedAt: timestamp('updatedAt').notNull().defaultNow().onUpdateNow(),
+  },
+  (t) => ({
+    uqEisSlug: uniqueIndex('uq_eis_slug').on(t.slug),
+  }),
+);

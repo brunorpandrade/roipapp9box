@@ -124,6 +124,7 @@ const CANONIC_TABLE_NAMES = new Set([
   'employeeTerminationEvents',
   'employees',
   'executiveReportCache',
+  'externalInstrumentState',
   'externalProfileAssessments',
   'externalProfileParticipants',
   'externalProfileScores',

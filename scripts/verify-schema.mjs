@@ -366,10 +366,10 @@ function main() {
   console.log(`Schema TS: ${tsTables.size} tabelas`);
 
   // Nivel 1: contagem
-  if (sqlTables.size !== 58) {
+  if (sqlTables.size !== 59) {
     fail(
-      `Migration tem ${sqlTables.size} tabelas, esperado 58 ` +
-        `(ME-D3a — externalProfileAssessments e externalProfileScores, silo externo).`,
+      `Migration tem ${sqlTables.size} tabelas, esperado 59 ` +
+        `(ME-D5 — externalInstrumentState, estado do link no silo externo).`,
     );
   }
   if (tsTables.size !== sqlTables.size) {
@@ -457,10 +457,12 @@ function main() {
   // 758 em ME-D4a — cache de IA no silo externo: +4 colunas em
   // `externalProfileScores` (resumoJson, expandidoJson, resumoGeradoEm,
   // expandidoGeradoEm).
-  if (totalSqlCols !== 758) {
+  // 762 em ME-D5 — nova tabela `externalInstrumentState` (estado do link
+  // no silo externo) com 4 colunas (id, slug, ativo, updatedAt).
+  if (totalSqlCols !== 762) {
     console.log(
       `${YELLOW}AVISO:${RESET} migration tem ${totalSqlCols} colunas; ` +
-        `esperado 758 (ME-D4a — cache de IA em externalProfileScores).`,
+        `esperado 762 (ME-D5 — externalInstrumentState no silo externo).`,
     );
   }
   // FKs: 111 em ME-B2-01a.1.1. 108 em ME-B2-01b Q1=D (removidas 3 FKs
@@ -480,7 +482,7 @@ function main() {
     process.exit(1);
   }
 
-  console.log(`\n${GREEN}OK${RESET} — schema conforme. Tabelas: 58/58; colunas: ${totalTsCols}.`);
+  console.log(`\n${GREEN}OK${RESET} — schema conforme. Tabelas: 59/59; colunas: ${totalTsCols}.`);
   process.exit(0);
 }
 

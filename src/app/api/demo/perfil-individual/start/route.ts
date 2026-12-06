@@ -30,13 +30,16 @@ import {
   createExternalParticipant,
   type NewExternalParticipant,
 } from '../../../../../server/services/externalProfileParticipants';
+import { getExternalInstrumentAtivo } from '../../../../../server/services/externalInstrumentState';
 import { LGPD_TERM_VERSION } from '../../../../../lib/env';
 
 import {
   MSG_CONSENT_REQUIRED,
   MSG_INVALID_EMAIL,
   MSG_INVALID_NAME,
+  MSG_PORTAL_INATIVO,
   MSG_RATE_LIMIT,
+  PORTAL_SLUG,
   getDbClient,
   getRateLimiter,
 } from './internals';
@@ -104,6 +107,12 @@ export async function POST(req: Request): Promise<NextResponse> {
     return NextResponse.json({ msg: MSG_CONSENT_REQUIRED }, { status: 400 });
   }
 
+  const { db } = getDbClient();
+  const portalAtivo = await getExternalInstrumentAtivo(db, PORTAL_SLUG);
+  if (!portalAtivo) {
+    return NextResponse.json({ msg: MSG_PORTAL_INATIVO }, { status: 403 });
+  }
+
   const ip = extractClientIp(req.headers);
   const rule = RATE_LIMITS.externalProfileStart;
   const key = buildRateLimitKey(ip, rule.op, 'anon');
@@ -117,7 +126,6 @@ export async function POST(req: Request): Promise<NextResponse> {
     );
   }
 
-  const { db } = getDbClient();
   const data: NewExternalParticipant = {
     nomeCompleto,
     email,

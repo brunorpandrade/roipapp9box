@@ -19,6 +19,13 @@ export const MSG_INVALID_NAME = 'Informe seu nome completo.';
 export const MSG_INVALID_EMAIL = 'Informe um e-mail válido.';
 export const MSG_CONSENT_REQUIRED = 'É necessário aceitar o termo para continuar.';
 export const MSG_RATE_LIMIT = 'Muitas tentativas. Tente novamente em alguns minutos.';
+// Portal desligado pelo Super Admin (toggle do link, ME-D5). Recusa novo
+// inicio; quem ja tem token valido em andamento nao e afetado.
+export const MSG_PORTAL_INATIVO =
+  'Este link não está disponível no momento. Fale com quem enviou o convite.';
+
+// Slug do instrumento para o gate do estado do link (espelha o registry).
+export const PORTAL_SLUG = 'perfil-individual';
 
 // Instancia propria do RateLimiter (S041). Reutilizada entre requests no
 // mesmo processo Node.js.

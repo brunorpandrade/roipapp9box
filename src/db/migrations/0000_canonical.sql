@@ -1290,6 +1290,14 @@ CREATE TABLE `externalProfileScores` (
   INDEX `idx_eps_participant` (`participantId`)
 );
 
+CREATE TABLE `externalInstrumentState` (
+  `id` INT PRIMARY KEY AUTO_INCREMENT,
+  `slug` VARCHAR(64) NOT NULL,
+  `ativo` BOOLEAN NOT NULL DEFAULT TRUE,
+  `updatedAt` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY `uq_eis_slug` (`slug`)
+);
+
 -- =====================================================================
 -- M015 — Seed do Super Admin
 -- Executado pelo scripts/seed-super-admin.mjs no deploy real, com
